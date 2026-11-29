@@ -1,7 +1,24 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useDesktopControls } from "../../hooks/useDesktopControls";
+import { usePowerProfiles } from "../../hooks/usePowerProfiles";
 import { usePreferences } from "../../hooks/usePreferences";
 import { useSystemBackend } from "../../hooks/useSystemBackend";
+import {
+  evaluateFanIndicator,
+  FAN_CLEAR_THRESHOLD_RATIO,
+  FAN_HIGH_THRESHOLD_RATIO,
+  getCpuMeterTheme,
+  getPowerPillClassName,
+  HARDWARE_FAN_MAX_RPM,
+  isPowerProfileOptionSupported,
+  MEMORY_CLEAR_THRESHOLD_PCT,
+  MEMORY_HIGH_THRESHOLD_PCT,
+  POWER_PROFILE_OPTIONS,
+  resolvePowerModeVisualState,
+  STORAGE_CLEAR_THRESHOLD_PCT,
+  STORAGE_HIGH_THRESHOLD_PCT,
+  updateThresholdWarningState,
+} from "../../utils/dashboardIndicators";
 import type { DesktopControlsState } from "../../types/system";
 import { CpuTachometer } from "./CpuTachometer";
 import { MiniRadialGauge } from "./MiniRadialGauge";
@@ -62,6 +79,26 @@ const FAN_MODES = [
   { id: "custom", label: "Custom", supported: false },
   { id: "iqst", label: "IQST", supported: false },
 ] as const;
+
+function useThresholdWarning(
+  value: number | null | undefined,
+  triggerThreshold: number,
+  clearThreshold: number
+): boolean {
+  const [warningActive, setWarningActive] = useState<boolean>(() =>
+    updateThresholdWarningState(value, false, triggerThreshold, clearThreshold)
+  );
+  const nextWarning = updateThresholdWarningState(
+    value,
+    warningActive,
+    triggerThreshold,
+    clearThreshold
+  );
+  if (nextWarning !== warningActive) {
+    setWarningActive(nextWarning);
+  }
+  return nextWarning;
+}
 
 function formatScheduleHour(hour: number) {
   const totalMinutes = Math.max(0, Math.round((hour % 24) * 60));
@@ -190,6 +227,16 @@ export function SystemDashboard() {
     togglePreference,
   } = usePreferences();
 
+  const {
+    powerProfile,
+    powerPending,
+    powerError,
+    selectPowerProfile,
+  } = usePowerProfiles();
+
+  const powerVisual = resolvePowerModeVisualState(powerProfile);
+  const meterTheme = getCpuMeterTheme(powerVisual.accent);
+
   const isLiveConnected = Boolean(telemetry?.ready) && !backendError;
 
   const cpuFanRpm = telemetry?.ready ? telemetry.fans.cpuFanRpm : null;
@@ -199,27 +246,50 @@ export function SystemDashboard() {
     telemetry?.ready && telemetry.memory.ramTotalMb > 0
       ? telemetry.memory.ramPercent
       : null;
+  const memoryWarning = useThresholdWarning(
+    ramPercent,
+    MEMORY_HIGH_THRESHOLD_PCT,
+    MEMORY_CLEAR_THRESHOLD_PCT
+  );
   const ramSubtitle =
     telemetry?.ready && telemetry.memory.ramTotalMb > 0
       ? `${Math.round(telemetry.memory.ramUsedMb / 1024)}/${Math.round(telemetry.memory.ramTotalMb / 1024)}GB`
       : "Unavailable";
   const ramDetail =
     telemetry?.ready && telemetry.memory.ramTotalMb > 0
-      ? `Memory: ${(telemetry.memory.ramUsedMb / 1024).toFixed(1)} / ${(telemetry.memory.ramTotalMb / 1024).toFixed(1)} GiB (${Math.round(telemetry.memory.ramPercent)}%)`
+      ? `Memory: ${(telemetry.memory.ramUsedMb / 1024).toFixed(1)} / ${(telemetry.memory.ramTotalMb / 1024).toFixed(1)} GiB (${Math.round(telemetry.memory.ramPercent)}%)${memoryWarning ? " — High memory usage" : ""}`
       : "Memory telemetry unavailable";
 
   const diskPercent =
     telemetry?.ready && telemetry.memory.diskTotalGb > 0
       ? telemetry.memory.diskPercent
       : null;
+  const storageWarning = useThresholdWarning(
+    diskPercent,
+    STORAGE_HIGH_THRESHOLD_PCT,
+    STORAGE_CLEAR_THRESHOLD_PCT
+  );
   const diskSubtitle =
     telemetry?.ready && telemetry.memory.diskTotalGb > 0
       ? `${telemetry.memory.diskUsedGb}/${telemetry.memory.diskTotalGb}GB`
       : "Unavailable";
   const diskDetail =
     telemetry?.ready && telemetry.memory.diskTotalGb > 0
-      ? `Root storage: ${telemetry.memory.diskUsedGb} / ${telemetry.memory.diskTotalGb} GiB (${Math.round(telemetry.memory.diskPercent)}%)`
+      ? `Root storage: ${telemetry.memory.diskUsedGb} / ${telemetry.memory.diskTotalGb} GiB (${Math.round(telemetry.memory.diskPercent)}%)${storageWarning ? " — High storage capacity used" : ""}`
       : "Storage telemetry unavailable";
+
+  const cpuFanWarning = useThresholdWarning(
+    cpuFanRpm,
+    HARDWARE_FAN_MAX_RPM * FAN_HIGH_THRESHOLD_RATIO,
+    HARDWARE_FAN_MAX_RPM * FAN_CLEAR_THRESHOLD_RATIO
+  );
+  const gpuFanWarning = useThresholdWarning(
+    gpuFanRpm,
+    HARDWARE_FAN_MAX_RPM * FAN_HIGH_THRESHOLD_RATIO,
+    HARDWARE_FAN_MAX_RPM * FAN_CLEAR_THRESHOLD_RATIO
+  );
+  const cpuFanEval = evaluateFanIndicator(cpuFanRpm, cpuFanWarning, HARDWARE_FAN_MAX_RPM);
+  const gpuFanEval = evaluateFanIndicator(gpuFanRpm, gpuFanWarning, HARDWARE_FAN_MAX_RPM);
 
   const gpu = telemetry?.ready ? telemetry.gpu : null;
 
@@ -339,12 +409,14 @@ export function SystemDashboard() {
               </div>
             </div>
 
-            {/* Subtle top hairline with centered cyan down-chevron matching reference */}
+            {/* Subtle top hairline with centered accent down-chevron reflecting active power mode */}
             <div className="relative mt-2 flex items-center">
-              <div className="h-[1px] flex-1 bg-gradient-to-r from-[#262b36] via-[#00d8ff]/45 to-[#262b36]" />
+              <div
+                className={`h-[1px] flex-1 bg-gradient-to-r transition-colors duration-200 ${powerVisual.hairlineClass}`}
+              />
               <svg
                 viewBox="0 0 16 8"
-                className="mx-1 h-2 w-4 shrink-0 text-[#00d8ff]/75"
+                className={`mx-1 h-2 w-4 shrink-0 transition-colors duration-200 ${powerVisual.chevronClass}`}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.5"
@@ -356,52 +428,93 @@ export function SystemDashboard() {
                   strokeLinejoin="round"
                 />
               </svg>
-              <div className="h-[1px] flex-1 bg-gradient-to-r from-[#262b36] via-[#00d8ff]/45 to-[#262b36]" />
+              <div
+                className={`h-[1px] flex-1 bg-gradient-to-r transition-colors duration-200 ${powerVisual.hairlineClass}`}
+              />
             </div>
 
-            {/* Performance Profile Pills (Unsupported — Gray & Disabled, Preserved in Layout) */}
-            <div className="mt-2.5 flex justify-center">
+            {/* System Power Mode Pills (Synchronized two-way with GNOME Quick Settings / tuned-ppd) */}
+            <div className="mt-2.5 flex flex-col items-center">
               <div
-                className="flex items-center gap-4 text-[11.5px]"
-                title="Power profiles are not supported on this backend"
+                className="flex items-center gap-3 text-[11.5px] sm:gap-4"
+                role="group"
+                aria-label="System Power Mode"
               >
-                <button
-                  type="button"
-                  disabled
-                  tabIndex={-1}
-                  aria-disabled="true"
-                  className="pointer-events-none cursor-not-allowed px-2 py-0.5 text-[#757e8c] opacity-55"
-                >
-                  Performance
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  tabIndex={-1}
-                  aria-disabled="true"
-                  className="pointer-events-none -skew-x-12 cursor-not-allowed border border-[#1f2630] bg-[#0b0e13] px-3.5 py-0.5 text-[#757e8c] opacity-55"
-                >
-                  <span className="inline-block skew-x-12">Balance</span>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  tabIndex={-1}
-                  aria-disabled="true"
-                  className="pointer-events-none cursor-not-allowed px-2 py-0.5 text-[#757e8c] opacity-55"
-                >
-                  Quiet
-                </button>
+                {POWER_PROFILE_OPTIONS.map((opt) => {
+                  const available = Boolean(powerProfile?.available);
+                  const supported = isPowerProfileOptionSupported(powerProfile, opt.id);
+                  const isActive = available && powerProfile?.activeProfile === opt.id;
+                  const isDegradedPerf =
+                    opt.id === "performance" && Boolean(powerVisual.degradedReasonLabel);
+                  const isClickable = available && supported && !powerPending;
+
+                  const tooltip = !powerProfile
+                    ? "Connecting to system power-profile service..."
+                    : !available
+                      ? (powerProfile.error ?? "System power-profile service unavailable")
+                      : !supported
+                        ? `${opt.label} power mode is not supported on this system`
+                        : isDegradedPerf
+                          ? `Performance mode degraded: ${powerVisual.degradedReasonLabel}`
+                          : isActive && powerVisual.holdSummary
+                            ? `${opt.label} active (${powerVisual.holdSummary})`
+                            : `Switch system power profile to ${opt.label} (GNOME synced)`;
+
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={!isClickable}
+                      tabIndex={available && supported ? 0 : -1}
+                      aria-disabled={!available || !supported}
+                      aria-pressed={isActive}
+                      title={tooltip}
+                      onClick={() => void selectPowerProfile(opt.id)}
+                      className={`${getPowerPillClassName({
+                        id: opt.id,
+                        available,
+                        supported,
+                        isActive,
+                        isDegradedPerformance: isDegradedPerf,
+                      })} ${powerPending && available && supported ? "opacity-75" : ""}`}
+                    >
+                      <span className="inline-block skew-x-12">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-1 min-h-[14px] text-center text-[10px]">
+                {powerError ? (
+                  <span className="text-amber-400">{powerError}</span>
+                ) : powerProfile && !powerProfile.available && powerProfile.error !== "Initializing power profiles..." ? (
+                  <span
+                    className="text-[#6b7280]"
+                    title={powerProfile.error ?? undefined}
+                  >
+                    Power profile service unavailable
+                  </span>
+                ) : powerVisual.degradedReasonLabel &&
+                  powerProfile?.activeProfile === "performance" ? (
+                  <span className="text-amber-400/90">
+                    Performance degraded ({powerVisual.degradedReasonLabel})
+                  </span>
+                ) : powerVisual.holdSummary ? (
+                  <span className="text-[#9ca3af]">{powerVisual.holdSummary}</span>
+                ) : powerProfile?.available && powerProfile.activeProfile === "unknown" ? (
+                  <span className="text-[#6b7280]">
+                    Custom system power profile active
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
 
-          {/* Centerpiece CPU Hero Speedometer Dial with subtle left-column ambient glow */}
+          {/* Centerpiece CPU Hero Speedometer Dial with mode-synchronized ambient glow */}
           <div
-            className="flex min-h-0 w-full flex-1 items-center justify-center py-0.5"
+            className="flex min-h-0 w-full flex-1 items-center justify-center py-0.5 transition-all duration-300"
             style={{
-              background:
-                "radial-gradient(circle at center, rgba(0, 175, 240, 0.09) 0%, rgba(12, 15, 20, 0) 68%)",
+              background: meterTheme.ambientBackground,
             }}
           >
             <CpuTachometer
@@ -411,6 +524,7 @@ export function SystemDashboard() {
                 telemetry?.ready ? telemetry.cpu.utilizationPct : null
               }
               tempC={telemetry?.ready ? telemetry.cpu.tempC : null}
+              accent={powerVisual.accent}
             />
           </div>
 
@@ -469,7 +583,11 @@ export function SystemDashboard() {
             </div>
 
             <div className="mt-1 min-h-[14px] text-center text-[10px]">
-              {fanFeedback ? (
+              {fanPending ? (
+                <span className="text-[#7dd3fc]">
+                  Applying fan mode...
+                </span>
+              ) : fanFeedback ? (
                 <span
                   className={
                     fanFeedback.ok ? "text-[#9be000]/90" : "text-amber-400"
@@ -495,12 +613,14 @@ export function SystemDashboard() {
                 title="Memory"
                 subtitle={ramSubtitle}
                 detailTitle={ramDetail}
+                warning={memoryWarning}
               />
               <MiniRadialGauge
                 percent={diskPercent}
                 title="Storage"
                 subtitle={diskSubtitle}
                 detailTitle={diskDetail}
+                warning={storageWarning}
               />
             </div>
           </DashboardCard>
@@ -520,40 +640,34 @@ export function SystemDashboard() {
           >
             <div className="grid grid-cols-2 gap-1.5 py-0.5">
               <MiniRadialGauge
-                percent={
-                  cpuFanRpm !== null
-                    ? Math.min(100, Math.round((cpuFanRpm / 5000) * 100))
-                    : null
-                }
+                percent={cpuFanEval.percent}
                 title="CPU Fan"
-                subtitle={cpuFanRpm !== null ? `${cpuFanRpm} RPM` : "Unavailable"}
+                subtitle={cpuFanEval.available ? `${cpuFanRpm} RPM` : "Unavailable"}
                 numericValue={
-                  cpuFanRpm !== null
+                  cpuFanEval.available
                     ? { value: cpuFanRpm, unit: "RPM" }
                     : undefined
                 }
+                warning={cpuFanEval.highActivity}
                 detailTitle={
-                  cpuFanRpm !== null
-                    ? `CPU Fan: ${cpuFanRpm} RPM`
+                  cpuFanEval.available
+                    ? `CPU Fan: ${cpuFanRpm} RPM${cpuFanEval.highActivity ? ` (High fan activity — ≥80% of ${HARDWARE_FAN_MAX_RPM} RPM scale)` : ""}`
                     : (telemetry?.fans.error ?? "CPU fan sensor unavailable")
                 }
               />
               <MiniRadialGauge
-                percent={
-                  gpuFanRpm !== null
-                    ? Math.min(100, Math.round((gpuFanRpm / 5000) * 100))
-                    : null
-                }
+                percent={gpuFanEval.percent}
                 title="GPU Fan"
-                subtitle={gpuFanRpm !== null ? `${gpuFanRpm} RPM` : "Unavailable"}
+                subtitle={gpuFanEval.available ? `${gpuFanRpm} RPM` : "Unavailable"}
                 numericValue={
-                  gpuFanRpm !== null
+                  gpuFanEval.available
                     ? { value: gpuFanRpm, unit: "RPM" }
                     : undefined
                 }
+                warning={gpuFanEval.highActivity}
                 detailTitle={
-                  gpuFanRpm !== null
-                    ? `GPU Fan: ${gpuFanRpm} RPM`
+                  gpuFanEval.available
+                    ? `GPU Fan: ${gpuFanRpm} RPM${gpuFanEval.highActivity ? ` (High fan activity — ≥80% of ${HARDWARE_FAN_MAX_RPM} RPM scale)` : ""}`
                     : (telemetry?.fans.error ?? "GPU fan sensor unavailable")
                 }
               />

@@ -793,8 +793,8 @@ fn sample_memory_and_storage() -> SystemMemory {
 
             disk_total_gb = total_bytes / (1024 * 1024 * 1024);
             disk_used_gb = used_bytes / (1024 * 1024 * 1024);
-            if disk_total_gb > 0 {
-                disk_percent = (disk_used_gb as f32 / disk_total_gb as f32) * 100.0;
+            if total_bytes > 0 {
+                disk_percent = ((used_bytes as f64 / total_bytes as f64) * 100.0) as f32;
             }
         }
     }

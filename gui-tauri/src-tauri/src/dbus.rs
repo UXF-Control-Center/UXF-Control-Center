@@ -9,7 +9,7 @@ const PATH: &str = "/io/github/stanlysilas/AcerControl";
 const INTERFACE: &str = "io.github.stanlysilas.AcerControl";
 const DBUS_CALL_TIMEOUT: Duration = Duration::from_secs(2);
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FanStatus {
     pub mode: String,
@@ -135,9 +135,17 @@ impl AcerControlDBus {
     {
         match self.proxy()?.call(method, args) {
             Ok(v) => Ok(v),
-            Err(err) => {
+            Err(first_err) => {
+                // Retry once on a fresh System D-Bus connection in case acer-control-daemon restarted.
                 invalidate_shared_system_connection();
-                Err(format!("{method} failed: {err}"))
+                if let Ok(fresh_conn) = get_shared_system_connection() {
+                    if let Ok(fresh_proxy) = Proxy::new(&fresh_conn, SERVICE, PATH, INTERFACE) {
+                        if let Ok(v) = fresh_proxy.call(method, args) {
+                            return Ok(v);
+                        }
+                    }
+                }
+                Err(format!("{method} failed: {first_err}"))
             }
         }
     }

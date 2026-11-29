@@ -80,33 +80,33 @@ mod tests {
 
     #[test]
     fn test_required_version_comparison_cases() {
-        // 1. Installed 2.0.2-4, latest 2.0.2-4 → No update
+        // 1. Installed 2.0.2-5, latest 2.0.2-5 → No update
         assert!(
-            !is_semver_greater("2.0.2-4", "2.0.2-4"),
+            !is_semver_greater("2.0.2-5", "2.0.2-5"),
             "Identical version and release must NOT trigger an update"
         );
 
-        // 2. Installed 2.0.2-3, latest 2.0.2-4 → Update available
+        // 2. Installed 2.0.2-4, latest 2.0.2-5 → Update available
         assert!(
-            is_semver_greater("2.0.2-3", "2.0.2-4"),
-            "Release 4 is newer than release 3"
+            is_semver_greater("2.0.2-4", "2.0.2-5"),
+            "Release 5 is newer than release 4"
         );
 
-        // 3. Installed 2.0.2-4, latest 2.0.2-3 → No update
+        // 3. Installed 2.0.2-5, latest 2.0.2-4 → No update
         assert!(
-            !is_semver_greater("2.0.2-4", "2.0.2-3"),
-            "Release 3 is older than release 4"
+            !is_semver_greater("2.0.2-5", "2.0.2-4"),
+            "Release 4 is older than release 5"
         );
 
-        // 4. Installed 2.0.2-4, latest 2.0.3-1 → Update available
+        // 4. Installed 2.0.2-5, latest 2.0.3-1 → Update available
         assert!(
-            is_semver_greater("2.0.2-4", "2.0.3-1"),
+            is_semver_greater("2.0.2-5", "2.0.3-1"),
             "Higher patch version must trigger an update"
         );
 
-        // 5. Installed 2.0.2-4.fc45, latest 2.0.2-4 → No update
+        // 5. Installed 2.0.2-5.fc45, latest 2.0.2-5 → No update
         assert!(
-            !is_semver_greater("2.0.2-4.fc45", "2.0.2-4"),
+            !is_semver_greater("2.0.2-5.fc45", "2.0.2-5"),
             "Distribution suffix must not prevent equality detection"
         );
 

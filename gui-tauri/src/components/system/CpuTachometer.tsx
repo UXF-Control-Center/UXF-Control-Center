@@ -1,11 +1,16 @@
 import { useId } from "react";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
+import {
+  getCpuMeterTheme,
+  type PowerModeAccent,
+} from "../../utils/dashboardIndicators";
 
 interface CpuTachometerProps {
   clockMhz: number | null;
   maxGhz?: number;
   utilizationPct: number | null;
   tempC: number | null;
+  accent?: PowerModeAccent;
 }
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
@@ -43,11 +48,13 @@ export function CpuTachometer({
   maxGhz = 5,
   utilizationPct,
   tempC,
+  accent = "blue",
 }: CpuTachometerProps) {
   const uid = useId().replace(/:/g, "");
   const coreGlowId = `cpu-center-glow-${uid}`;
   const arcHaloId = `cpu-arc-halo-${uid}`;
-  const cyanGlowId = `cpu-cyan-glow-${uid}`;
+  const activeGlowId = `cpu-accent-glow-${uid}`;
+  const theme = getCpuMeterTheme(accent);
 
   const cx = 165;
   const cy = 152;
@@ -98,9 +105,9 @@ export function CpuTachometer({
       >
         <defs>
           <radialGradient id={coreGlowId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#00d8ff" stopOpacity="0.32" />
-            <stop offset="52%" stopColor="#00b8ff" stopOpacity="0.11" />
-            <stop offset="100%" stopColor="#00b8ff" stopOpacity="0" />
+            <stop offset="0%" stopColor={theme.primary} stopOpacity="0.32" />
+            <stop offset="52%" stopColor={theme.secondary} stopOpacity="0.11" />
+            <stop offset="100%" stopColor={theme.secondary} stopOpacity="0" />
           </radialGradient>
           <filter id={arcHaloId} x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur stdDeviation="5.5" result="blur" />
@@ -109,7 +116,7 @@ export function CpuTachometer({
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <filter id={cyanGlowId} x="-35%" y="-35%" width="170%" height="170%">
+          <filter id={activeGlowId} x="-35%" y="-35%" width="170%" height="170%">
             <feGaussianBlur stdDeviation="2.6" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
@@ -138,20 +145,26 @@ export function CpuTachometer({
                 cx={pt.x}
                 cy={pt.y}
                 r={ringIdx === 0 ? 1.15 : 1.0}
-                fill={activeSide ? "#00d8ff" : leftScaleSide ? "#3a8fa8" : "#4b6273"}
+                fill={
+                  activeSide
+                    ? theme.primary
+                    : leftScaleSide
+                      ? theme.leftDimDot
+                      : theme.rightDimDot
+                }
                 opacity={Math.max(0.05, opacity)}
               />
             );
           })
         )}
 
-        {/* Inner concentric cyan rings */}
+        {/* Inner concentric rings */}
         <circle
           cx={cx}
           cy={cy}
           r="56"
           fill="none"
-          stroke="#00d8ff"
+          stroke={theme.primary}
           strokeOpacity="0.28"
           strokeWidth="1.25"
         />
@@ -160,7 +173,7 @@ export function CpuTachometer({
           cy={cy}
           r="43"
           fill="none"
-          stroke="#00b8ff"
+          stroke={theme.secondary}
           strokeOpacity="0.34"
           strokeWidth="10"
         />
@@ -168,17 +181,17 @@ export function CpuTachometer({
           cx={cx}
           cy={cy}
           r="16"
-          fill="#08131a"
-          stroke="#00d8ff"
+          fill={theme.hubFill}
+          stroke={theme.primary}
           strokeOpacity="0.78"
           strokeWidth="1.6"
         />
 
-        {/* Soft cyan outer corona along active scale region */}
+        {/* Soft outer corona along active scale region */}
         <path
           d={describeArc(cx, cy, 108, DIAL_START_DEG, needleDeg + 8)}
           fill="none"
-          stroke="#00d8ff"
+          stroke={theme.primary}
           strokeOpacity="0.42"
           strokeWidth="6"
           filter={`url(#${arcHaloId})`}
@@ -200,9 +213,9 @@ export function CpuTachometer({
         <path
           d={describeArc(cx, cy, 106, DIAL_START_DEG, needleDeg)}
           fill="none"
-          stroke="#00d8ff"
+          stroke={theme.primary}
           strokeWidth="2.8"
-          filter={`url(#${cyanGlowId})`}
+          filter={`url(#${activeGlowId})`}
         />
 
         {/* Graduated inward ticks */}
@@ -243,7 +256,7 @@ export function CpuTachometer({
           strokeWidth="2.4"
         />
 
-        {/* Cyan accent tick on right dim quadrant matching reference */}
+        {/* Active accent tick on right dim quadrant */}
         {(() => {
           const p1 = polarToCartesian(cx, cy, 99, 87);
           const p2 = polarToCartesian(cx, cy, 110, 87);
@@ -253,9 +266,9 @@ export function CpuTachometer({
               y1={p1.y}
               x2={p2.x}
               y2={p2.y}
-              stroke="#00d8ff"
+              stroke={theme.primary}
               strokeWidth="2.8"
-              filter={`url(#${cyanGlowId})`}
+              filter={`url(#${activeGlowId})`}
             />
           );
         })()}
@@ -283,18 +296,18 @@ export function CpuTachometer({
           );
         })}
 
-        {/* Glowing cyan speedometer needle */}
+        {/* Glowing speedometer needle */}
         <line
           x1={needleBase.x}
           y1={needleBase.y}
           x2={needleTip.x}
           y2={needleTip.y}
-          stroke="#00d8ff"
+          stroke={theme.primary}
           strokeWidth="2.8"
           strokeLinecap="round"
-          filter={`url(#${cyanGlowId})`}
+          filter={`url(#${activeGlowId})`}
         />
-        <circle cx={cx} cy={cy} r="4.5" fill="#00d8ff" opacity="0.9" />
+        <circle cx={cx} cy={cy} r="4.5" fill={theme.primary} opacity="0.9" />
 
         {/* Angled reference wing frame & callout underlines with centered "CPU" label */}
         <polyline
@@ -338,10 +351,10 @@ export function CpuTachometer({
           <path
             d={describeArc(cx, cy, 78, utilFillEnd, utilStart)}
             fill="none"
-            stroke="#00d8ff"
+            stroke={theme.primary}
             strokeWidth="4.8"
             strokeLinecap="round"
-            filter={`url(#${cyanGlowId})`}
+            filter={`url(#${activeGlowId})`}
           />
         )}
         <text

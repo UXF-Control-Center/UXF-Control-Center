@@ -66,6 +66,27 @@ export interface FanStatus {
   error: string | null;
 }
 
+export type PowerProfileId = "performance" | "balanced" | "power-saver";
+
+export interface ProfileHoldInfo {
+  profile: string;
+  reason: string;
+  applicationId: string;
+}
+
+export interface PowerProfileState {
+  available: boolean;
+  activeProfile: string | null;
+  availableProfiles: string[];
+  performanceSupported: boolean;
+  balancedSupported: boolean;
+  powerSaverSupported: boolean;
+  performanceDegraded: string | null;
+  activeHolds: ProfileHoldInfo[];
+  backend: string;
+  error: string | null;
+}
+
 export interface BrightnessState {
   available: boolean;
   percent: number;

@@ -23,10 +23,10 @@ export function App() {
     useState<NavSectionId>(DEFAULT_SECTION);
   const [systemCenterTab, setSystemCenterTab] =
     useState<SystemCenterTabId>("overview");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [isMaximized, setIsMaximized] = useState(false);
-  // Default to RPM release version 2.0.2-4
-  const [appVersion, setAppVersion] = useState("2.0.2-4");
+  // Default to RPM release version 2.0.2-5
+  const [appVersion, setAppVersion] = useState("2.0.2-5");
 
   const { updateInfo, showPopup, dismissPopup } = useUpdateChecker(appVersion);
 

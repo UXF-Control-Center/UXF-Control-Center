@@ -7,6 +7,7 @@ interface MiniRadialGaugeProps {
   subtitle: string;
   numericValue?: { value: number | null; unit: string };
   detailTitle?: string;
+  warning?: boolean;
 }
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
@@ -40,9 +41,11 @@ export function MiniRadialGauge({
   subtitle,
   numericValue,
   detailTitle,
+  warning = false,
 }: MiniRadialGaugeProps) {
   const filterId = `mini-gauge-${useId().replace(/:/g, "")}`;
   const isAvailable = percent !== null && Number.isFinite(percent);
+  const isWarning = isAvailable && warning;
   const animPercent = useAnimatedNumber(isAvailable ? percent : null, 750);
   const animNumeric = useAnimatedNumber(numericValue?.value ?? null, 750);
 
@@ -102,9 +105,13 @@ export function MiniRadialGauge({
           cx={cx}
           cy={cy}
           r="34"
-          fill={isAvailable ? "#0d1409" : "#11141a"}
+          fill={
+            !isAvailable ? "#11141a" : isWarning ? "#3A2A0A" : "#0d1409"
+          }
           fillOpacity={isAvailable ? "0.72" : "0.65"}
-          stroke={isAvailable ? "#4b6816" : "#374151"}
+          stroke={
+            !isAvailable ? "#374151" : isWarning ? "#E5A000" : "#4b6816"
+          }
           strokeOpacity="0.85"
           strokeWidth="1.25"
         />
@@ -115,17 +122,19 @@ export function MiniRadialGauge({
           cy={cy}
           r={arcRadius}
           fill="none"
-          stroke={isAvailable ? "#21320e" : "#1f242d"}
+          stroke={
+            !isAvailable ? "#1f242d" : isWarning ? "#4D370D" : "#21320e"
+          }
           strokeWidth="11"
         />
 
-        {/* Subtle olive progress arc sweep from bottom clockwise */}
+        {/* Subtle olive progress arc sweep (or Acer Golden Amber warning arc when over threshold) */}
         {isAvailable && clampedFloat > 0.2 && (
           <path
             d={describeArc(cx, cy, arcRadius, startDeg, angleDeg)}
             fill="none"
-            stroke="#5a8216"
-            strokeOpacity="0.65"
+            stroke={isWarning ? "#E5A000" : "#5a8216"}
+            strokeOpacity={isWarning ? "0.78" : "0.65"}
             strokeWidth="11"
           />
         )}
@@ -136,20 +145,22 @@ export function MiniRadialGauge({
           cy={cy}
           r="19.5"
           fill="#0a0e0d"
-          stroke={isAvailable ? "#486318" : "#374151"}
+          stroke={
+            !isAvailable ? "#374151" : isWarning ? "#B88000" : "#486318"
+          }
           strokeOpacity="0.85"
           strokeWidth="1.15"
         />
 
         {isAvailable && (
           <>
-            {/* Glowing lime active radial indicator */}
+            {/* Glowing active radial indicator */}
             <line
               x1={needleInner.x}
               y1={needleInner.y}
               x2={needleOuter.x}
               y2={needleOuter.y}
-              stroke="#9be000"
+              stroke={isWarning ? "#FFC247" : "#9be000"}
               strokeWidth="4.4"
               strokeLinecap="butt"
               filter={`url(#${filterId})`}
@@ -197,15 +208,23 @@ export function MiniRadialGauge({
 
       <div className="min-w-0 leading-snug">
         <div
-          className={`truncate text-[13px] font-normal ${
-            isAvailable ? "text-[#d1d5db]" : "text-[#6b7280]"
+          className={`truncate text-[13px] font-normal transition-colors duration-200 ${
+            !isAvailable
+              ? "text-[#6b7280]"
+              : isWarning
+                ? "text-[#FFE299]"
+                : "text-[#d1d5db]"
           }`}
         >
           {title}
         </div>
         <div
-          className={`mt-0.5 truncate text-[13px] font-normal tracking-tight tabular-nums ${
-            isAvailable ? "text-slate-100" : "text-[#6b7280]"
+          className={`mt-0.5 truncate text-[13px] font-normal tracking-tight tabular-nums transition-colors duration-200 ${
+            !isAvailable
+              ? "text-[#6b7280]"
+              : isWarning
+                ? "text-[#FFC247]"
+                : "text-slate-100"
           }`}
         >
           {displaySubtitle}

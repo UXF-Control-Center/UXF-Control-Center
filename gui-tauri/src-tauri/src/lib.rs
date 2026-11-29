@@ -5,6 +5,7 @@ mod health;
 #[cfg(test)]
 mod health_test;
 mod keyboard;
+mod power_profiles;
 mod preferences;
 mod system_center;
 mod system_info;
@@ -18,6 +19,7 @@ use dbus::{AcerControlDBus, FanStatus};
 use desktop_controls::{DesktopControlsManager, DesktopControlsState};
 use health::{SystemHealthReport, UpdateCheckResult};
 use keyboard::{KeyboardManager, KeyboardState};
+use power_profiles::{format_profile_label, PowerProfileState, PowerProfilesManager};
 use preferences::{PreferencesManager, PreferencesState};
 use system_center::{
     CachedHealthEnvelope, CachedUpdatesEnvelope, SystemCenterManager,
@@ -370,6 +372,38 @@ async fn set_keyboard_sleep_timer(
 }
 
 #[tauri::command]
+async fn get_power_profile_state(
+    power: State<'_, Arc<PowerProfilesManager>>,
+) -> Result<PowerProfileState, String> {
+    let mgr = Arc::clone(power.inner());
+    tauri::async_runtime::spawn_blocking(move || mgr.refresh_state())
+        .await
+        .map_err(|e| format!("Power profile refresh task failed: {e}"))
+}
+
+#[tauri::command]
+async fn set_power_profile(
+    profile: String,
+    power: State<'_, Arc<PowerProfilesManager>>,
+    sc: State<'_, Arc<SystemCenterManager>>,
+) -> Result<PowerProfileState, String> {
+    let mgr = Arc::clone(power.inner());
+    let sc_mgr = Arc::clone(sc.inner());
+    let updated = tauri::async_runtime::spawn_blocking(move || mgr.set_active_profile(&profile))
+        .await
+        .map_err(|e| format!("Set power profile task failed: {e}"))??;
+    if let Some(active) = updated.active_profile.as_deref() {
+        sc_mgr.record_activity(
+            "power",
+            format!("System power mode switched to {}", format_profile_label(active)),
+            updated.backend.as_str(),
+            "info",
+        );
+    }
+    Ok(updated)
+}
+
+#[tauri::command]
 async fn get_preferences_state(
     preferences: State<'_, Arc<PreferencesManager>>,
 ) -> Result<PreferencesState, String> {
@@ -410,6 +444,8 @@ pub fn run() {
     let controls_for_setup = Arc::clone(&controls);
     let keyboard = KeyboardManager::new();
     let keyboard_for_setup = Arc::clone(&keyboard);
+    let power_profiles = PowerProfilesManager::new_deferred();
+    let power_for_setup = Arc::clone(&power_profiles);
     let preferences = Arc::new(PreferencesManager::new());
     let preferences_for_setup = Arc::clone(&preferences);
     let system_center = SystemCenterManager::new();
@@ -419,12 +455,14 @@ pub fn run() {
         .manage(collector)
         .manage(controls)
         .manage(keyboard)
+        .manage(power_profiles)
         .manage(preferences)
         .manage(system_center)
         .setup(move |app| {
             let handle = app.handle().clone();
             controls_for_setup.start_event_watchers(handle.clone());
             keyboard_for_setup.start_watchers(handle.clone());
+            power_for_setup.start_event_watchers(handle.clone());
             preferences_for_setup.start_watchers(handle.clone());
             system_center_for_setup.bind_app(handle);
             system_center_for_setup.start_warmup(collector_identity);
@@ -457,6 +495,8 @@ pub fn run() {
             set_keyboard_color,
             set_keyboard_effect,
             set_keyboard_sleep_timer,
+            get_power_profile_state,
+            set_power_profile,
             get_preferences_state,
             set_preference,
             toggle_preference,
