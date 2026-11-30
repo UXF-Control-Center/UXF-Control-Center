@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { KeyboardState } from "../types/system";
+import type { UiThemeMode } from "./dashboardIndicators";
 
 export const FADE_DURATION_MS = 900;
 export const RAINBOW_CYCLE_MS = 5000;
@@ -122,15 +123,56 @@ export function evaluateKeyboardFrame(
 }
 
 /** Computes exact CSS variable tokens applied to the keyboard page container. */
-export function buildKeyboardCssVars(frame: AnimatedKeyboardFrame): Record<string, string> {
+export function buildKeyboardCssVars(
+  frame: AnimatedKeyboardFrame,
+  uiTheme: UiThemeMode = "dark"
+): Record<string, string> {
   const [r, g, b] = frame.rgb;
   const f = frame.levelFactor;
   const isLit = frame.isLit;
+  const isLight = uiTheme === "light";
 
-  const glowBorderAlpha = isLit ? 0.22 + f * 0.64 : 0.16;
-  const glowTextAlpha = isLit ? 0.42 + f * 0.55 : 0.36;
-  const glowHaloAlpha = isLit ? 0.1 + f * 0.46 : 0;
-  const glowFillAlpha = isLit ? 0.03 + f * 0.23 : 0;
+  // In light mode, darken overly bright yellow/cyan/lime legends slightly so keycap text stays legible against light keycaps.
+  const lr = isLight ? Math.round(r * 0.68) : r;
+  const lg = isLight ? Math.round(g * 0.68) : g;
+  const lb = isLight ? Math.round(b * 0.68) : b;
+
+  const glowBorderAlpha = isLit ? 0.28 + f * 0.62 : isLight ? 0.85 : 0.2;
+  const glowTextAlpha = isLit ? (isLight ? 0.65 + f * 0.35 : 0.45 + f * 0.52) : 0.7;
+  const glowHaloAlpha = isLit ? 0.1 + f * 0.42 : 0;
+  const glowFillAlpha = isLit ? 0.04 + f * 0.24 : 0;
+
+  if (isLight) {
+    return {
+      "--uxf-kbd-border": isLit
+        ? `rgba(${lr}, ${lg}, ${lb}, ${glowBorderAlpha.toFixed(3)})`
+        : "rgba(148, 163, 184, 0.72)",
+      "--uxf-kbd-text": isLit
+        ? `rgba(${lr}, ${lg}, ${lb}, ${glowTextAlpha.toFixed(3)})`
+        : "#475569",
+      "--uxf-kbd-key-bg": isLit
+        ? `radial-gradient(ellipse at center, rgba(${r}, ${g}, ${b}, ${(glowFillAlpha * 0.6).toFixed(
+            3
+          )}) 0%, rgba(255, 255, 255, 0.98) 84%)`
+        : "linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)",
+      "--uxf-kbd-key-shadow": isLit
+        ? `0 0 ${Math.round(3 + f * 6)}px rgba(${r}, ${g}, ${b}, ${(
+            glowHaloAlpha * 0.52
+          ).toFixed(3)}), 0 1px 1px rgba(15, 23, 42, 0.06)`
+        : "0 1px 1px rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff",
+      "--uxf-kbd-wrap-shadow": isLit
+        ? `0 0 ${Math.round(12 + f * 14)}px rgba(${r}, ${g}, ${b}, ${(0.08 + f * 0.2).toFixed(
+            3
+          )}), 0 6px 20px rgba(15, 23, 42, 0.08)`
+        : "0 6px 20px rgba(15, 23, 42, 0.08)",
+      "--uxf-wheel-bg": `radial-gradient(circle, rgba(${r}, ${g}, ${b}, ${(
+        isLit ? 0.08 + f * 0.16 : 0
+      ).toFixed(3)}) 0%, rgba(255, 255, 255, 0) 65%)`,
+      "--uxf-wheel-ambient-op": isLit ? "1" : "0",
+      "--uxf-ray-color": isLit ? `rgb(${lr}, ${lg}, ${lb})` : "#cbd5e1",
+      "--uxf-ray-op": isLit ? (0.35 + f * 0.6).toFixed(3) : "0.65",
+    };
+  }
 
   return {
     "--uxf-kbd-border": isLit
@@ -138,12 +180,12 @@ export function buildKeyboardCssVars(frame: AnimatedKeyboardFrame): Record<strin
       : "rgba(55, 65, 81, 0.48)",
     "--uxf-kbd-text": isLit
       ? `rgba(${r}, ${g}, ${b}, ${glowTextAlpha.toFixed(3)})`
-      : "rgba(107, 114, 128, 0.68)",
+      : "rgba(148, 163, 184, 0.72)",
     "--uxf-kbd-key-bg": isLit
       ? `radial-gradient(ellipse at center, rgba(${r}, ${g}, ${b}, ${(glowFillAlpha * 0.45).toFixed(
           3
-        )}) 0%, rgba(10, 13, 18, 0.96) 80%)`
-      : "linear-gradient(180deg, rgba(16, 20, 27, 0.96) 0%, rgba(10, 12, 17, 0.98) 100%)",
+        )}) 0%, rgba(6, 8, 12, 0.98) 82%)`
+      : "linear-gradient(180deg, rgba(12, 14, 19, 0.98) 0%, rgba(5, 6, 9, 0.99) 100%)",
     "--uxf-kbd-key-shadow": isLit
       ? `0 0 ${Math.round(4 + f * 7)}px rgba(${r}, ${g}, ${b}, ${(
           glowHaloAlpha * 0.62
@@ -154,11 +196,11 @@ export function buildKeyboardCssVars(frame: AnimatedKeyboardFrame): Record<strin
     "--uxf-kbd-wrap-shadow": isLit
       ? `0 0 ${Math.round(14 + f * 16)}px rgba(${r}, ${g}, ${b}, ${(0.07 + f * 0.23).toFixed(
           3
-        )}), 0 10px 28px rgba(0, 0, 0, 0.72)`
-      : "0 10px 28px rgba(0, 0, 0, 0.65)",
+        )}), 0 10px 28px rgba(0, 0, 0, 0.85)`
+      : "0 10px 28px rgba(0, 0, 0, 0.75)",
     "--uxf-wheel-bg": `radial-gradient(circle, rgba(${r}, ${g}, ${b}, ${(
       isLit ? 0.07 + f * 0.19 : 0
-    ).toFixed(3)}) 0%, rgba(6, 9, 14, 0) 65%)`,
+    ).toFixed(3)}) 0%, rgba(0, 0, 0, 0) 65%)`,
     "--uxf-wheel-ambient-op": isLit ? "1" : "0",
     "--uxf-ray-color": isLit ? `rgb(${r}, ${g}, ${b})` : "#252c39",
     "--uxf-ray-op": isLit ? (0.3 + f * 0.65).toFixed(3) : "0.45",
@@ -167,9 +209,10 @@ export function buildKeyboardCssVars(frame: AnimatedKeyboardFrame): Record<strin
 
 export function applyKeyboardCssVars(
   el: HTMLElement | null,
-  frame: AnimatedKeyboardFrame
+  frame: AnimatedKeyboardFrame,
+  uiTheme: UiThemeMode = "dark"
 ): CSSProperties {
-  const vars = buildKeyboardCssVars(frame);
+  const vars = buildKeyboardCssVars(frame, uiTheme);
   if (el) {
     for (const [key, val] of Object.entries(vars)) {
       el.style.setProperty(key, val);

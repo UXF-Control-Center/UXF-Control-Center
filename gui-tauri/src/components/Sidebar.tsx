@@ -8,13 +8,6 @@ interface SidebarProps {
   onSelect: (id: NavSectionId) => void;
 }
 
-const ACTIVE_SURFACE: Record<Exclude<NavSectionId, "system-center">, string> = {
-  system: "bg-[#07090c]",
-  keyboard: "bg-[#06090e]",
-  flexikey: "bg-[#0c0f14]",
-  flexicharger: "bg-[#0c0f14]",
-};
-
 export function Sidebar({
   items,
   activeId,
@@ -26,8 +19,9 @@ export function Sidebar({
   return (
     <aside
       aria-label="Primary navigation"
-      className={`flex shrink-0 flex-col justify-between border-r border-[#1c212b] bg-[#13161d] transition-[width] duration-150 select-none ${collapsed ? "w-[88px]" : "w-52"
-        }`}
+      className={`flex shrink-0 flex-col justify-between border-r border-[var(--uxf-border)] bg-[var(--uxf-bg-sidebar)] transition-[width] duration-150 select-none ${
+        collapsed ? "w-[88px]" : "w-52"
+      }`}
     >
       <nav className="flex flex-col gap-3 pt-2.5">
         {items.map((item) => {
@@ -39,33 +33,36 @@ export function Sidebar({
               onClick={() => onSelect(item.id)}
               aria-current={isActive ? "page" : undefined}
               title={collapsed ? item.label : undefined}
-              className={`group relative flex h-[74px] w-full items-center transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
+              className={`group relative flex h-[74px] w-full cursor-pointer items-center transition-colors duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
                 collapsed ? "justify-center px-0" : "gap-3 px-4"
               } ${
                 isActive
-                  ? `relative z-10 -mr-px pr-px ${ACTIVE_SURFACE[item.id]} text-[#9be000]`
-                  : "bg-transparent text-white/90 hover:bg-[#191d26] hover:text-white"
+                  ? "relative z-10 -mr-px pr-px bg-[var(--uxf-bg-sidebar-active)] text-[var(--uxf-accent-lime)]"
+                  : "bg-transparent text-[var(--uxf-text-secondary)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)]"
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 left-0 w-[3px] bg-[#9be000]"
+                  className="absolute top-0 bottom-0 left-0 w-[3px] bg-[var(--uxf-accent-lime)]"
                 />
               )}
 
               <NavSectionIcon
                 id={item.id}
-                className={`h-9 w-9 shrink-0 transition-colors duration-150 ${isActive
-                  ? "text-[#9be000]"
-                  : "text-white/90 group-hover:text-white"
-                  }`}
+                className={`h-9 w-9 shrink-0 transition-colors duration-150 ${
+                  isActive
+                    ? "text-[var(--uxf-accent-lime)]"
+                    : "text-[var(--uxf-text-secondary)] group-hover:text-[var(--uxf-text-primary)]"
+                }`}
               />
 
               {!collapsed && (
                 <span
                   className={`truncate text-[13px] tracking-wide ${
-                    isActive ? "font-semibold text-white" : "font-medium text-slate-200"
+                    isActive
+                      ? "font-semibold text-[var(--uxf-text-primary)]"
+                      : "font-medium text-[var(--uxf-text-secondary)]"
                   }`}
                 >
                   {item.label}
@@ -85,9 +82,9 @@ export function Sidebar({
             aria-current={isSystemCenterActive ? "page" : undefined}
             aria-label="Open UXF System Center (Ctrl+I)"
             title="Open UXF System Center (Ctrl+I)"
-            className={`group relative flex w-full items-center transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] px-1.5 ${
+            className={`group relative flex w-full cursor-pointer items-center px-1.5 transition-colors duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
               isSystemCenterActive
-                ? "z-10 -mr-px bg-[#0a0c10]"
+                ? "z-10 -mr-px bg-[var(--uxf-bg-sidebar-active)]"
                 : "bg-transparent"
             }`}
           >
@@ -99,14 +96,14 @@ export function Sidebar({
             )}
 
             <div
-              className={`flex w-full min-w-0 items-center rounded-xl transition-all duration-150 ${
+              className={`flex w-full min-w-0 items-center rounded-xl transition-colors duration-150 ${
                 collapsed
                   ? "flex-col justify-center gap-1.5 px-1.5 py-2.5"
                   : "justify-between gap-1 px-2 py-2"
               } ${
                 isSystemCenterActive
-                  ? "bg-transparent text-[#9be000]"
-                  : "bg-[#1a1e27]/45 text-[#7d8694] group-hover:bg-[#252b36] group-hover:text-white group-hover:shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+                  ? "bg-transparent text-[var(--uxf-accent-lime)]"
+                  : "bg-[var(--uxf-bg-sidebar-pill)] text-[var(--uxf-text-muted)] group-hover:bg-[var(--uxf-bg-hover)] group-hover:text-[var(--uxf-text-primary)]"
               }`}
             >
               <div
@@ -119,8 +116,8 @@ export function Sidebar({
                     collapsed ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"
                   } ${
                     isSystemCenterActive
-                      ? "text-[#9be000] drop-shadow-[0_0_6px_rgba(155,224,0,0.35)]"
-                      : "text-[#838c99] group-hover:text-white"
+                      ? "text-[var(--uxf-accent-lime)]"
+                      : "text-[var(--uxf-text-muted)] group-hover:text-[var(--uxf-text-primary)]"
                   }`}
                 />
 
@@ -128,8 +125,8 @@ export function Sidebar({
                   <span
                     className={`text-center text-[10.5px] leading-[1.18] font-medium tracking-tight transition-colors duration-150 ${
                       isSystemCenterActive
-                        ? "font-semibold text-[#9be000]"
-                        : "text-[#838c99] group-hover:text-slate-100"
+                        ? "font-semibold text-[var(--uxf-accent-lime)]"
+                        : "text-[var(--uxf-text-muted)] group-hover:text-[var(--uxf-text-primary)]"
                     }`}
                   >
                     System
@@ -140,8 +137,8 @@ export function Sidebar({
                   <span
                     className={`whitespace-nowrap text-[11.5px] font-medium transition-colors duration-150 ${
                       isSystemCenterActive
-                        ? "font-semibold text-[#9be000]"
-                        : "text-[#9ca3af] group-hover:text-white"
+                        ? "font-semibold text-[var(--uxf-accent-lime)]"
+                        : "text-[var(--uxf-text-secondary)] group-hover:text-[var(--uxf-text-primary)]"
                     }`}
                   >
                     System Center
@@ -153,8 +150,8 @@ export function Sidebar({
                 <span
                   className={`shrink-0 rounded px-1 py-0.5 font-mono text-[9px] transition-colors duration-150 ${
                     isSystemCenterActive
-                      ? "bg-[#9be000]/15 text-[#9be000]"
-                      : "bg-[#12151c] text-[#6b7280] group-hover:bg-[#191e27] group-hover:text-slate-300"
+                      ? "bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
+                      : "bg-[var(--uxf-bg-subtle)] text-[var(--uxf-text-dim)] group-hover:bg-[var(--uxf-bg-elevated)] group-hover:text-[var(--uxf-text-secondary)]"
                   }`}
                 >
                   Ctrl+I
@@ -165,30 +162,30 @@ export function Sidebar({
             {/* Option B styled floating tooltip on hover */}
             <div
               role="tooltip"
-              className="pointer-events-none absolute top-1/2 left-full z-40 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#2f3644] bg-[#1d222b] px-2.5 py-1.5 text-left text-[11px] leading-snug text-slate-200 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100"
+              className="pointer-events-none absolute top-1/2 left-full z-40 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-tooltip)] px-2.5 py-1.5 text-left text-[11px] leading-snug text-[var(--uxf-text-primary)] opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100"
             >
               Open UXF System Center
-              <span className="ml-1.5 font-mono text-[10px] text-[#9be000]">
+              <span className="ml-1.5 font-mono text-[10px] text-[var(--uxf-accent-lime)]">
                 (Ctrl+I)
               </span>
             </div>
           </button>
         </div>
 
-        <div className="border-t border-[#1e2430] px-2 py-2.5">
+        <div className="border-t border-[var(--uxf-border)] px-2 py-2.5">
           {collapsed ? (
             <span
-              className="block text-center font-mono text-[10px] text-[#6b7280]"
+              className="block text-center font-mono text-[10px] text-[var(--uxf-text-dim)]"
               title="UXF-Control-Center"
             >
               UXF
             </span>
           ) : (
             <div className="flex flex-col px-1">
-              <span className="text-[11px] font-medium text-slate-300">
+              <span className="text-[11px] font-medium text-[var(--uxf-text-secondary)]">
                 UXF-Control-Center
               </span>
-              <span className="font-mono text-[10px] text-[#6b7280]">
+              <span className="font-mono text-[10px] text-[var(--uxf-text-dim)]">
                 Linux Control
               </span>
             </div>

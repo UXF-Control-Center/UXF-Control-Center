@@ -18,7 +18,7 @@ export interface FanFeedback {
   message: string;
 }
 
-export function useSystemBackend() {
+export function useSystemBackend(isActive = true) {
   const [identity, setIdentity] = useState<SystemIdentity | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
   const [fanStatus, setFanStatus] = useState<FanStatus>(DEFAULT_FAN_STATUS);
@@ -29,6 +29,8 @@ export function useSystemBackend() {
   const inFlightRef = useRef(false);
   const identityResolvedRef = useRef(false);
   const feedbackTimerRef = useRef<number | null>(null);
+  const activeViewRef = useRef(isActive);
+  activeViewRef.current = isActive;
 
   const showFeedback = useCallback((feedback: FanFeedback) => {
     setFanFeedback(feedback);
@@ -39,6 +41,38 @@ export function useSystemBackend() {
       setFanFeedback(null);
       feedbackTimerRef.current = null;
     }, 3500);
+  }, []);
+
+  const pollBackend = useCallback(async () => {
+    if (inFlightRef.current) {
+      return;
+    }
+    inFlightRef.current = true;
+    try {
+      const [snapshot, fan, refreshedIdentity] = await Promise.all([
+        invoke<TelemetrySnapshot>("get_telemetry_snapshot"),
+        invoke<FanStatus>("get_fan_status"),
+        !identityResolvedRef.current
+          ? invoke<SystemIdentity>("get_system_identity").catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setTelemetry(snapshot);
+      setFanStatus(fan);
+      if (refreshedIdentity) {
+        setIdentity(refreshedIdentity);
+        if (
+          refreshedIdentity.gpuModel &&
+          refreshedIdentity.gpuModel !== "Detecting GPU..."
+        ) {
+          identityResolvedRef.current = true;
+        }
+      }
+      setBackendError(null);
+    } catch (err) {
+      setBackendError(err instanceof Error ? err.message : String(err));
+    } finally {
+      inFlightRef.current = false;
+    }
   }, []);
 
   useEffect(() => {
@@ -55,66 +89,38 @@ export function useSystemBackend() {
         }
       } catch (err) {
         if (active) {
-          setBackendError(
-            err instanceof Error ? err.message : String(err)
-          );
+          setBackendError(err instanceof Error ? err.message : String(err));
         }
-      }
-    };
-
-    const pollBackend = async () => {
-      if (inFlightRef.current) {
-        return;
-      }
-      inFlightRef.current = true;
-      try {
-        const [snapshot, fan, refreshedIdentity] = await Promise.all([
-          invoke<TelemetrySnapshot>("get_telemetry_snapshot"),
-          invoke<FanStatus>("get_fan_status"),
-          !identityResolvedRef.current
-            ? invoke<SystemIdentity>("get_system_identity").catch(() => null)
-            : Promise.resolve(null),
-        ]);
-        if (active) {
-          setTelemetry(snapshot);
-          setFanStatus(fan);
-          if (refreshedIdentity) {
-            setIdentity(refreshedIdentity);
-            if (
-              refreshedIdentity.gpuModel &&
-              refreshedIdentity.gpuModel !== "Detecting GPU..."
-            ) {
-              identityResolvedRef.current = true;
-            }
-          }
-          setBackendError(null);
-        }
-      } catch (err) {
-        if (active) {
-          setBackendError(
-            err instanceof Error ? err.message : String(err)
-          );
-        }
-      } finally {
-        inFlightRef.current = false;
       }
     };
 
     void loadIdentity();
-    void pollBackend();
-
-    const intervalId = window.setInterval(() => {
-      void pollBackend();
-    }, 1000);
 
     return () => {
       active = false;
-      window.clearInterval(intervalId);
       if (feedbackTimerRef.current !== null) {
         window.clearTimeout(feedbackTimerRef.current);
       }
     };
   }, []);
+
+  // Poll telemetry & fan mode ONLY while System dashboard is visible; preserves state when hidden.
+  useEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    void pollBackend();
+
+    const intervalId = window.setInterval(() => {
+      if (activeViewRef.current) {
+        void pollBackend();
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isActive, pollBackend]);
 
   const selectFanMode = useCallback(
     async (mode: "auto" | "max") => {

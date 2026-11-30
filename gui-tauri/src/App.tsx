@@ -25,8 +25,8 @@ export function App() {
     useState<SystemCenterTabId>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [isMaximized, setIsMaximized] = useState(false);
-  // Default to RPM release version 2.0.2-5
-  const [appVersion, setAppVersion] = useState("2.0.2-5");
+  // Default to RPM release version 2.0.2-6
+  const [appVersion, setAppVersion] = useState("2.0.2-6");
 
   const { updateInfo, showPopup, dismissPopup } = useUpdateChecker(appVersion);
 
@@ -102,7 +102,6 @@ export function App() {
 
       const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-      // Initial settle time for daemon telemetry polling and live sensors
       await sleep(3000);
       if (unmounted) return;
 
@@ -112,38 +111,31 @@ export function App() {
         await sleep(delayAfter);
       };
 
-      // 1. Main Dashboard
       setActiveSectionId("system");
       await sleep(800);
       await notifyStep("dashboard");
 
-      // 2. System Center — Overview
       setActiveSectionId("system-center");
       setSystemCenterTab("overview");
       await sleep(1200);
       await notifyStep("sc-overview");
 
-      // 3. System Center — Health
       setSystemCenterTab("health");
       await sleep(1500);
       await notifyStep("sc-health");
 
-      // 4. System Center — Updates
       setSystemCenterTab("updates");
       await sleep(1800);
       await notifyStep("sc-updates");
 
-      // 5. System Center — System Info
       setSystemCenterTab("system-info");
       await sleep(1200);
       await notifyStep("sc-system-info");
 
-      // 6. System Center — About
       setSystemCenterTab("about");
       await sleep(1000);
       await notifyStep("sc-about");
 
-      // Return to Dashboard and signal completion
       setActiveSectionId("system");
       await sleep(400);
       await notifyStep("DONE");
@@ -164,12 +156,15 @@ export function App() {
     NAV_SECTIONS.find((section) => section.id === activeSectionId) ??
     NAV_SECTIONS[0];
 
+  const isSystemActive = activeSectionId === "system";
+  const isKeyboardActive = activeSectionId === "keyboard";
+
   return (
     <div
-      className={`flex h-screen w-screen flex-col overflow-hidden bg-[#07090c] text-slate-100 select-none ${
+      className={`flex h-screen w-screen flex-col overflow-hidden bg-[var(--uxf-bg-app)] text-[var(--uxf-text-primary)] select-none ${
         isMaximized
           ? "rounded-none border-0"
-          : "rounded-xl border border-[#1f2630]"
+          : "rounded-xl border border-[var(--uxf-border-card)]"
       }`}
     >
       <ResizeHandles disabled={isMaximized} />
@@ -188,25 +183,40 @@ export function App() {
           onSelect={handleSelectSection}
         />
 
-        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#0c0f14] select-none">
-          <div key={activeSectionId} className="uxf-tab-fade h-full min-w-0 w-full">
-            {activeSectionId === "system" ? (
-              <SystemDashboard />
-            ) : activeSectionId === "keyboard" ? (
-              <KeyboardPage />
-            ) : activeSectionId === "system-center" ? (
+        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--uxf-bg-app)] select-none">
+          {/* Keep System and LED Keyboard dashboards persistently mounted for 0ms instant switching */}
+          <div
+            className={isSystemActive ? "h-full min-w-0 w-full" : "hidden"}
+            aria-hidden={!isSystemActive}
+          >
+            <SystemDashboard isActive={isSystemActive} />
+          </div>
+
+          <div
+            className={isKeyboardActive ? "h-full min-w-0 w-full" : "hidden"}
+            aria-hidden={!isKeyboardActive}
+          >
+            <KeyboardPage isActive={isKeyboardActive} />
+          </div>
+
+          {activeSectionId === "system-center" && (
+            <div className="uxf-tab-fade h-full min-w-0 w-full">
               <SystemCenterPage
                 appVersion={appVersion}
                 activeTab={systemCenterTab}
                 onSelectTab={setSystemCenterTab}
                 onBackToDashboard={() => setActiveSectionId("system")}
               />
-            ) : (
-              <div className="h-full p-5 sm:p-7">
+            </div>
+          )}
+
+          {activeSectionId !== "system" &&
+            activeSectionId !== "keyboard" &&
+            activeSectionId !== "system-center" && (
+              <div className="uxf-tab-fade h-full p-5 sm:p-7">
                 <ViewPlaceholder section={activePlaceholderSection} />
               </div>
             )}
-          </div>
         </main>
       </div>
 

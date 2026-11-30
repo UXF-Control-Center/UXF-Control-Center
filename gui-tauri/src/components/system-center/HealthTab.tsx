@@ -16,26 +16,26 @@ function statusColors(status: HealthStatus) {
   switch (status) {
     case "passed":
       return {
-        dot: "bg-[#9be000]",
-        text: "text-[#9be000]",
+        dot: "bg-[var(--uxf-accent-lime)]",
+        text: "text-[var(--uxf-accent-lime)]",
         label: "Passed",
       };
     case "warning":
       return {
         dot: "bg-amber-400",
-        text: "text-amber-300",
+        text: "text-[var(--uxf-accent-warn-text)]",
         label: "Warning",
       };
     case "failed":
       return {
         dot: "bg-red-500",
-        text: "text-red-400",
+        text: "text-[var(--uxf-accent-err-text)]",
         label: "Failed",
       };
     case "info":
       return {
-        dot: "bg-[#60a5fa]",
-        text: "text-[#7dd3fc]",
+        dot: "bg-[var(--uxf-accent-blue)]",
+        text: "text-[var(--uxf-accent-sky)]",
         label: "Info",
       };
   }
@@ -63,24 +63,24 @@ export function HealthTab({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-[22px] font-semibold tracking-tight text-white">
+            <h2 className="text-[22px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
               System Health
             </h2>
             {report && (
               <span
                 className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium ${
                   refreshing
-                    ? "border-[#7dd3fc]/30 bg-[#142233] text-[#7dd3fc]"
+                    ? "border-[var(--uxf-badge-info-border)] bg-[var(--uxf-badge-info-bg)] text-[var(--uxf-accent-sky)]"
                     : cached
-                      ? "border-[#2a3140] bg-[#161b24] text-[#94a3b8]"
-                      : "border-[#9be000]/30 bg-[#182412] text-[#9be000]"
+                      ? "border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)]"
+                      : "border-[var(--uxf-badge-passed-border)] bg-[var(--uxf-badge-passed-bg)] text-[var(--uxf-accent-lime)]"
                 }`}
               >
                 {refreshing ? "Refreshing..." : cached ? "Cached" : "Fresh"}
               </span>
             )}
           </div>
-          <p className="mt-1 font-mono text-[12.5px] text-[#8b949e]">
+          <p className="mt-1 font-mono text-[12.5px] text-[var(--uxf-text-muted)]">
             {sublineText}
           </p>
         </div>
@@ -89,7 +89,7 @@ export function HealthTab({
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#93c5fd] px-4 py-2 text-[13px] font-semibold text-[#081018] shadow-sm transition-colors hover:bg-[#bfdbfe] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00d8ff]"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--uxf-accent-sky)] px-4 py-2 text-[13px] font-semibold text-[var(--uxf-pref-active-fg)] shadow-sm transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00d8ff]"
         >
           <RefreshIcon className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           <span>{refreshing ? "Refreshing..." : "Refresh Diagnostics"}</span>
@@ -97,7 +97,7 @@ export function HealthTab({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/35 bg-red-950/25 px-4 py-3 text-[13px] text-red-300">
+        <div className="rounded-xl border border-[var(--uxf-badge-fail-border)] bg-[var(--uxf-badge-fail-bg)] px-4 py-3 text-[13px] text-[var(--uxf-accent-err-text)]">
           Diagnostic probe encountered an error: {error}
         </div>
       )}
@@ -108,14 +108,14 @@ export function HealthTab({
           ? Array.from({ length: 6 }, (_, idx) => (
               <div
                 key={idx}
-                className="min-h-[108px] animate-pulse rounded-2xl border border-[#1e232d] bg-[#12151c] p-4"
+                className="min-h-[108px] animate-pulse rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-4"
               >
                 <div className="flex items-center justify-between">
-                  <div className="h-4 w-32 rounded bg-[#1d222e]" />
-                  <div className="h-3.5 w-16 rounded bg-[#1d222e]" />
+                  <div className="h-4 w-32 rounded bg-[var(--uxf-bg-subtle)]" />
+                  <div className="h-3.5 w-16 rounded bg-[var(--uxf-bg-subtle)]" />
                 </div>
-                <div className="mt-4 h-3 w-full rounded bg-[#1a1f29]" />
-                <div className="mt-2 h-3 w-3/4 rounded bg-[#1a1f29]" />
+                <div className="mt-4 h-3 w-full rounded bg-[var(--uxf-bg-subtle)]" />
+                <div className="mt-2 h-3 w-3/4 rounded bg-[var(--uxf-bg-subtle)]" />
               </div>
             ))
           : report.subsystems.map((sub) => {
@@ -123,10 +123,10 @@ export function HealthTab({
               return (
                 <div
                   key={sub.id}
-                  className="flex min-h-[108px] flex-col justify-between rounded-2xl border border-[#1e232d] bg-[#12151c] p-4"
+                  className="flex min-h-[108px] flex-col justify-between rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[13.5px] leading-snug font-semibold text-white">
+                    <h3 className="text-[13.5px] leading-snug font-semibold text-[var(--uxf-text-primary)]">
                       {sub.title}
                     </h3>
                     <span
@@ -136,7 +136,7 @@ export function HealthTab({
                       {sub.status_label}
                     </span>
                   </div>
-                  <p className="mt-2.5 text-[12.5px] leading-relaxed text-[#94a3b8]">
+                  <p className="mt-2.5 text-[12.5px] leading-relaxed text-[var(--uxf-text-muted)]">
                     {sub.description}
                   </p>
                 </div>
@@ -147,31 +147,31 @@ export function HealthTab({
       {/* Detailed Diagnostic Results Table */}
       <div className="space-y-2.5 pt-1">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[18px] font-semibold tracking-tight text-white">
+          <h3 className="text-[18px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
             Diagnostic Results
           </h3>
-          <span className="text-[12px] text-[#6b7280]">
+          <span className="text-[12px] text-[var(--uxf-text-dim)]">
             Click any row to inspect verbose output
           </span>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#1e232d] bg-[#12151c]">
+        <div className="overflow-hidden rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#1e232d] bg-[#161a22] text-[12px] font-medium text-[#8b949e]">
+                <tr className="border-b border-[var(--uxf-border-divider)] bg-[var(--uxf-bg-elevated)] text-[12px] font-medium text-[var(--uxf-text-muted)]">
                   <th className="px-5 py-3.5">Diagnostic Check</th>
                   <th className="px-4 py-3.5 w-28">Status</th>
                   <th className="px-4 py-3.5">Details</th>
                   <th className="px-5 py-3.5 text-right w-32">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1b2029] text-[13px]">
+              <tbody className="divide-y divide-[var(--uxf-border-divider)] text-[13px]">
                 {!report ? (
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-5 py-8 text-center text-[#8b949e]"
+                      className="px-5 py-8 text-center text-[var(--uxf-text-muted)]"
                     >
                       Running system diagnostics...
                     </td>
@@ -186,28 +186,28 @@ export function HealthTab({
                         onClick={() =>
                           setExpandedId((prev) => (prev === item.id ? null : item.id))
                         }
-                        className="group cursor-pointer transition-colors hover:bg-[#161a22]/75"
+                        className="group cursor-pointer transition-colors hover:bg-[var(--uxf-bg-hover)]"
                       >
-                        <td className="px-5 py-3.5 align-top font-medium text-slate-200">
+                        <td className="px-5 py-3.5 align-top font-medium text-[var(--uxf-text-primary)]">
                           {item.name}
                         </td>
                         <td className={`px-4 py-3.5 align-top font-semibold ${colors.text}`}>
                           {colors.label}
                         </td>
-                        <td className="px-4 py-3.5 align-top font-mono text-[12px] text-[#94a3b8]">
-                          <div className="text-slate-300">{item.summary}</div>
+                        <td className="px-4 py-3.5 align-top font-mono text-[12px] text-[var(--uxf-text-muted)]">
+                          <div className="text-[var(--uxf-text-secondary)]">{item.summary}</div>
                           {isExpanded && (
-                            <div className="mt-2 rounded-lg border border-[#222834] bg-[#0b0e14] p-3 text-[11.5px] leading-relaxed text-[#94a3b8] whitespace-pre-wrap select-text">
+                            <div className="mt-2 rounded-lg border border-[var(--uxf-border)] bg-[var(--uxf-bg-subtle)] p-3 text-[11.5px] leading-relaxed text-[var(--uxf-text-secondary)] whitespace-pre-wrap select-text">
                               {item.detail}
                             </div>
                           )}
                           {item.repair_action && (
-                            <div className="mt-2 inline-block rounded border border-amber-500/30 bg-amber-950/25 px-2.5 py-1 text-[11px] text-amber-200 select-text">
+                            <div className="mt-2 inline-block rounded border border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] px-2.5 py-1 text-[11px] text-[var(--uxf-accent-warn-text)] select-text">
                               Repair: {item.repair_action}
                             </div>
                           )}
                         </td>
-                        <td className="px-5 py-3.5 align-top text-right font-mono text-[12px] text-[#8b949e] tabular-nums">
+                        <td className="px-5 py-3.5 align-top text-right font-mono text-[12px] text-[var(--uxf-text-muted)] tabular-nums">
                           {formatClockUtc(item.checked_at_ms)}
                         </td>
                       </tr>

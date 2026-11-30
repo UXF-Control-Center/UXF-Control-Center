@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useTheme } from "../../context/ThemeContext";
 import { rgbToHex, useKeyboardBackend } from "../../hooks/useKeyboardBackend";
 import {
   applyKeyboardCssVars,
@@ -33,12 +34,12 @@ function BracketedDigitBox({
 }) {
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className="text-[12px] font-medium text-[#9ca3af]">{label}</span>
-      <div className="relative flex h-[44px] w-[44px] items-center justify-center bg-[#0d1118]">
-        <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 h-2 w-2 border-t border-l border-[#9ca3af]/80" />
-        <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 h-2 w-2 border-t border-r border-[#9ca3af]/80" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-2 w-2 border-b border-l border-[#9ca3af]/80" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 h-2 w-2 border-r border-b border-[#9ca3af]/80" />
+      <span className="text-[12px] font-medium text-[var(--uxf-text-muted)]">{label}</span>
+      <div className="relative flex h-[44px] w-[44px] items-center justify-center bg-[var(--uxf-bg-elevated)]">
+        <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 h-2 w-2 border-t border-l border-[var(--uxf-border-corner)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 h-2 w-2 border-t border-r border-[var(--uxf-border-corner)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-2 w-2 border-b border-l border-[var(--uxf-border-corner)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 h-2 w-2 border-r border-b border-[var(--uxf-border-corner)]" />
         <input
           type="number"
           min={0}
@@ -56,7 +57,7 @@ function BracketedDigitBox({
               e.currentTarget.blur();
             }
           }}
-          className="w-full select-text bg-transparent text-center font-mono text-[16px] font-semibold text-white tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-full select-text bg-transparent text-center font-mono text-[16px] font-semibold text-[var(--uxf-text-primary)] tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
       </div>
     </div>
@@ -170,7 +171,7 @@ function ContinuousBrightnessSlider({
   return (
     <div className="flex w-[236px] flex-col select-none">
       <div className="mb-2.5 flex items-center justify-between">
-        <span className="text-[14.5px] font-medium text-[#cbd5e1]">
+        <span className="text-[14.5px] font-medium text-[var(--uxf-text-secondary)]">
           Brightness
         </span>
         <button
@@ -184,19 +185,19 @@ function ContinuousBrightnessSlider({
           }
           className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors ${
             disabled
-              ? "cursor-not-allowed border-[#1d2330] bg-[#0a0e14] text-[#4b5563]"
+              ? "cursor-not-allowed border-[var(--uxf-border)] bg-[var(--uxf-bg-subtle)] text-[var(--uxf-text-dim)]"
               : isOn
-                ? "cursor-pointer border-[#9be000]/50 bg-[#9be000]/15 text-[#9be000] hover:bg-[#9be000]/25"
-                : "cursor-pointer border-[#2a3242] bg-[#0d1118] text-[#9ca3af] hover:border-[#3c475c] hover:text-white"
+                ? "cursor-pointer border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)] hover:opacity-85"
+                : "cursor-pointer border-[var(--uxf-border-card)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
           }`}
         >
           {isOn ? "ON" : "OFF"}
         </button>
       </div>
 
-      <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-medium tabular-nums text-[#e5e7eb]">
+      <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-medium tabular-nums text-[var(--uxf-text-primary)]">
         <span>0%</span>
-        <span className="font-mono text-[11px] tabular-nums text-[#94a3b8]">{statusText}</span>
+        <span className="font-mono text-[11px] tabular-nums text-[var(--uxf-text-muted)]">{statusText}</span>
         <span>100%</span>
       </div>
 
@@ -219,21 +220,23 @@ function ContinuousBrightnessSlider({
           disabled ? "cursor-not-allowed opacity-50" : "cursor-ew-resize"
         }`}
       >
-        <div className="relative h-[3px] w-full rounded-full bg-[#242c39]">
+        <div className="relative h-[3px] w-full rounded-full bg-[var(--uxf-segment-off)]">
           <div
-            className="h-full rounded-full bg-[#9be000]"
+            className="h-full rounded-full bg-[var(--uxf-accent-lime)]"
             style={{ width: `${pctFill}%` }}
           />
         </div>
 
-        {/* Subtle quartile guide dots (slider glides freely at every 0..255 value) */}
+        {/* Subtle quartile guide dots */}
         {[0, 0.25, 0.5, 0.75, 1].map((mark) => (
           <span
             key={mark}
             aria-hidden="true"
             style={{ left: `${mark * 100}%` }}
             className={`pointer-events-none absolute top-[11px] h-1.5 w-1.5 -translate-x-1/2 rounded-full ${
-              pctFill / 100 >= mark - 0.005 ? "bg-[#9be000]/75" : "bg-[#4b5563]/65"
+              pctFill / 100 >= mark - 0.005
+                ? "bg-[var(--uxf-accent-lime)]"
+                : "bg-[var(--uxf-text-dim)]/55"
             }`}
           />
         ))}
@@ -243,15 +246,17 @@ function ContinuousBrightnessSlider({
           aria-hidden="true"
           style={{
             left: `calc(${pctFill}% - 6px)`,
+            borderColor: "var(--uxf-thumb-border)",
           }}
-          className="pointer-events-none absolute top-1.5 h-3 w-3 rounded-full border-2 border-[#e5e7eb] bg-[#9be000] shadow-[0_0_8px_rgba(155,224,0,0.55)]"
+          className="pointer-events-none absolute top-1.5 h-3 w-3 rounded-full border-2 bg-[var(--uxf-accent-lime)] shadow-[0_0_8px_rgba(155,224,0,0.45)]"
         />
       </div>
     </div>
   );
 }
 
-export function KeyboardPage() {
+export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
+  const { theme: uiTheme } = useTheme();
   const {
     keyboard,
     keyboardError,
@@ -281,7 +286,8 @@ export function KeyboardPage() {
     }
   }, [keyboard?.sleepTimerSeconds]);
 
-  // Keep rAF CSS custom property evaluator phase-locked to daemon CLOCK_MONOTONIC.
+  // Keep rAF CSS custom property evaluator phase-locked to daemon CLOCK_MONOTONIC,
+  // pausing cleanly whenever the Keyboard tab is hidden so 0% CPU is spent off-screen.
   const initialCssVars = useMemo(() => {
     const frame = evaluateKeyboardFrame(
       keyboard,
@@ -289,8 +295,8 @@ export function KeyboardPage() {
       draftBrightnessRaw,
       performance.now() + monoOffsetMs
     );
-    return buildKeyboardCssVars(frame);
-  }, [keyboard, draftColor, draftBrightnessRaw, monoOffsetMs]);
+    return buildKeyboardCssVars(frame, uiTheme);
+  }, [keyboard, draftColor, draftBrightnessRaw, monoOffsetMs, uiTheme]);
 
   useEffect(() => {
     let rafId: number | null = null;
@@ -306,8 +312,8 @@ export function KeyboardPage() {
         draftBrightnessRaw,
         performance.now() + monoOffsetMs
       );
-      applyKeyboardCssVars(sectionRef.current, frame);
-      if (frame.animating) {
+      applyKeyboardCssVars(sectionRef.current, frame, uiTheme);
+      if (isActive && frame.animating) {
         rafId = window.requestAnimationFrame(stepFrame);
       } else {
         rafId = null;
@@ -322,7 +328,7 @@ export function KeyboardPage() {
         window.cancelAnimationFrame(rafId);
       }
     };
-  }, [keyboard, draftColor, draftBrightnessRaw, monoOffsetMs]);
+  }, [keyboard, draftColor, draftBrightnessRaw, monoOffsetMs, uiTheme, isActive]);
 
   const daemonConnected = keyboard?.daemonConnected ?? false;
   const available = keyboard?.available ?? false;
@@ -361,19 +367,19 @@ export function KeyboardPage() {
       ref={sectionRef}
       style={initialCssVars}
       aria-labelledby="led-keyboard-heading"
-      className="flex h-full flex-col justify-between gap-2 overflow-y-auto bg-[#06090e] px-6 py-3 select-none"
+      className="flex h-full flex-col justify-between gap-2 overflow-y-auto bg-[var(--uxf-bg-app)] px-6 py-3 select-none"
     >
       {/* Top Row: Reference Title + Real Hardware Mode Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2
             id="led-keyboard-heading"
-            className="text-[16px] font-normal tracking-[0.02em] text-[#e5e7eb]"
+            className="text-[16px] font-normal tracking-[0.02em] text-[var(--uxf-text-primary)]"
           >
             LED Keyboard
           </h2>
           <span
-            className="rounded border border-[#1a202c] bg-[#0a0e15] px-2 py-0.5 text-[10px] font-medium text-[#7c8594]"
+            className="rounded border border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--uxf-text-muted)]"
             title={
               daemonConnected
                 ? `Connected to acer-control-daemon v${keyboard?.daemonVersion ?? "?"} (rgb:kbd_backlight)`
@@ -392,8 +398,8 @@ export function KeyboardPage() {
             onClick={() => void setEffect("static")}
             className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-all duration-100 active:scale-[0.98] ${
               currentEffect === "static"
-                ? "border-[#9be000]/60 bg-[#9be000]/15 text-[#9be000]"
-                : "border-[#1d2330] bg-[#0a0e14] text-[#9ca3af] hover:border-[#2c3547] hover:text-slate-200"
+                ? "border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
+                : "border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
             } ${!available ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
           >
             Static
@@ -405,8 +411,8 @@ export function KeyboardPage() {
             onClick={() => void setEffect("breathing")}
             className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-all duration-100 active:scale-[0.98] ${
               currentEffect === "breathing"
-                ? "border-[#9be000]/60 bg-[#9be000]/15 text-[#9be000]"
-                : "border-[#1d2330] bg-[#0a0e14] text-[#9ca3af] hover:border-[#2c3547] hover:text-slate-200"
+                ? "border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
+                : "border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
             } ${
               !available || !keyboard?.breathingSupported
                 ? "cursor-not-allowed opacity-50"
@@ -433,10 +439,10 @@ export function KeyboardPage() {
             }
             className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-all duration-100 active:scale-[0.98] ${
               !available || !rainbowSupported
-                ? "cursor-not-allowed border-[#171c26] bg-[#080b10] text-[#525b6a] opacity-65"
+                ? "cursor-not-allowed border-[var(--uxf-border)] bg-[var(--uxf-bg-subtle)] text-[var(--uxf-text-dim)] opacity-65"
                 : currentEffect === "rainbow"
-                  ? "cursor-pointer border-[#9be000]/60 bg-[#9be000]/15 text-[#9be000]"
-                  : "cursor-pointer border-[#1d2330] bg-[#0a0e14] text-[#9ca3af] hover:border-[#2c3547] hover:text-slate-200"
+                  ? "cursor-pointer border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
+                  : "cursor-pointer border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
             }`}
           >
             Rainbow
@@ -446,23 +452,23 @@ export function KeyboardPage() {
 
       {/* Inline error notice if daemon unavailable */}
       {keyboardError && (
-        <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
+        <div className="mt-2 rounded border border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] px-3 py-1.5 text-[11px] text-[var(--uxf-accent-warn-text)]">
           {keyboardError}
         </div>
       )}
 
-      {/* Middle 3-Column Control Row: Sleep Timer | Color Backlight Wheel | Continuous Brightness 0..255 */}
+      {/* Middle 3-Column Control Row: Sleep Timer | Color Backlight Wheel | Continuous Brightness */}
       <div className="grid grid-cols-1 items-center gap-4 py-1 lg:grid-cols-[minmax(240px,1fr)_auto_minmax(220px,1fr)]">
         {/* Left: Daemon-Owned Keyboard Sleep Timer */}
         <div className="flex flex-col items-start gap-2.5 justify-self-center lg:justify-self-start">
           <div className="flex flex-wrap items-center gap-3.5">
-            <div className="flex items-center gap-2 text-[14.5px] font-medium text-[#e5e7eb]">
+            <div className="flex items-center gap-2 text-[14.5px] font-medium text-[var(--uxf-text-primary)]">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.75"
-                className="h-5 w-5 text-[#cbd5e1]"
+                className="h-5 w-5 text-[var(--uxf-text-secondary)]"
                 aria-hidden="true"
               >
                 <path
@@ -486,13 +492,13 @@ export function KeyboardPage() {
                 <span
                   className={`flex h-4 w-4 items-center justify-center border ${
                     !sleepEnabled
-                      ? "border-[#9be000] bg-[#9be000]/20 text-[#9be000]"
-                      : "border-[#394254] bg-[#0a0d13]"
+                      ? "border-[var(--uxf-accent-lime)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
+                      : "border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-elevated)]"
                   }`}
                 >
-                  {!sleepEnabled && <span className="h-2 w-2 bg-[#9be000]" />}
+                  {!sleepEnabled && <span className="h-2 w-2 bg-[var(--uxf-accent-lime)]" />}
                 </span>
-                <span className={!sleepEnabled ? "text-[#e5e7eb]" : "text-[#7c8594]"}>
+                <span className={!sleepEnabled ? "text-[var(--uxf-text-primary)]" : "text-[var(--uxf-text-muted)]"}>
                   Disable
                 </span>
               </button>
@@ -508,13 +514,13 @@ export function KeyboardPage() {
                 <span
                   className={`flex h-4 w-4 items-center justify-center border ${
                     sleepEnabled
-                      ? "border-[#9be000] bg-[#9be000]/20 text-[#9be000]"
-                      : "border-[#394254] bg-[#0a0d13]"
+                      ? "border-[var(--uxf-accent-lime)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
+                      : "border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-elevated)]"
                   }`}
                 >
-                  {sleepEnabled && <span className="h-2 w-2 bg-[#9be000]" />}
+                  {sleepEnabled && <span className="h-2 w-2 bg-[var(--uxf-accent-lime)]" />}
                 </span>
-                <span className={sleepEnabled ? "text-[#9be000]" : "text-[#7c8594]"}>
+                <span className={sleepEnabled ? "text-[var(--uxf-accent-lime)]" : "text-[var(--uxf-text-muted)]"}>
                   Enable
                 </span>
               </button>
@@ -534,7 +540,7 @@ export function KeyboardPage() {
                 }
               }}
             />
-            <span className="pb-2.5 font-mono text-base text-[#9ca3af]">:</span>
+            <span className="pb-2.5 font-mono text-base text-[var(--uxf-text-muted)]">:</span>
             <BracketedDigitBox
               label="Min"
               value={timerDraft.min}
@@ -547,7 +553,7 @@ export function KeyboardPage() {
                 }
               }}
             />
-            <span className="pb-2.5 font-mono text-base text-[#9ca3af]">:</span>
+            <span className="pb-2.5 font-mono text-base text-[var(--uxf-text-muted)]">:</span>
             <BracketedDigitBox
               label="Sec"
               value={timerDraft.sec}
@@ -562,7 +568,7 @@ export function KeyboardPage() {
             />
           </div>
 
-          <span className="pl-1 text-[11px] tabular-nums text-[#6b7280]">
+          <span className="pl-1 text-[11px] tabular-nums text-[var(--uxf-text-dim)]">
             {keyboard?.idleStatus ?? "Idle dimming off"}
           </span>
         </div>
@@ -577,7 +583,7 @@ export function KeyboardPage() {
           />
         </div>
 
-        {/* Right: Continuous Hardware Brightness Slider (0..255 synced with GNOME Quick Settings) */}
+        {/* Right: Continuous Hardware Brightness Slider */}
         <div className="flex w-full justify-center lg:justify-end">
           <ContinuousBrightnessSlider
             valueRaw={activeBrightnessRaw}
@@ -604,11 +610,11 @@ export function KeyboardPage() {
               keyboard?.bootEffectReason ??
               "Pre-boot lighting override is not supported on this platform"
             }
-            className="flex cursor-not-allowed items-center gap-2 text-[11px] text-[#525b6a] opacity-75"
+            className="flex cursor-not-allowed items-center gap-2 text-[11px] text-[var(--uxf-text-dim)] opacity-75"
           >
-            <span className="h-3.5 w-3.5 border border-[#2a313e] bg-[#080b10]" />
+            <span className="h-3.5 w-3.5 border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-subtle)]" />
             <span>Boot Lighting Effect</span>
-            <span className="font-mono text-[9.5px] text-[#475569]">(Unsupported)</span>
+            <span className="font-mono text-[9.5px] text-[var(--uxf-text-dim)]">(Unsupported)</span>
           </button>
         </div>
       </div>

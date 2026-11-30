@@ -132,6 +132,41 @@ export function CloseIcon({ className = "h-3.5 w-3.5" }: IconProps) {
   );
 }
 
+export function MoonIcon({ className = "h-3.5 w-3.5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.45}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M13.2 9.8A5.6 5.6 0 0 1 6.2 2.8a5.6 5.6 0 1 0 7 7Z" />
+    </svg>
+  );
+}
+
+export function SunIcon({ className = "h-3.5 w-3.5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.45}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="2.8" />
+      <path d="M8 1.8v1.3M8 12.9v1.3M1.8 8h1.3M12.9 8h1.3M3.6 3.6l.9.9M11.5 11.5l.9.9M12.4 3.6l-.9.9M4.5 11.5l-.9.9" />
+    </svg>
+  );
+}
+
 function SystemIcon({ className = "h-7 w-7" }: IconProps) {
   return (
     <svg
@@ -218,7 +253,7 @@ function FlexikeyIcon({ className = "h-7 w-7" }: IconProps) {
         d="M5.5 5.5H26.5V22.2L22.2 26.5H5.5V5.5ZM12.3 9.8V22.2H15.8V17.4H20.8V14.6H15.8V12.6H21.6V9.8H12.3Z"
       />
       {/* Subtle top-left corner triangle bevel cutout matching screenshot */}
-      <path d="M6.8 6.8H10.5L6.8 10.5V6.8Z" fill="#13161d" fillOpacity="0.45" />
+      <path d="M6.8 6.8H10.5L6.8 10.5V6.8Z" fill="var(--uxf-bg-sidebar)" fillOpacity="0.65" />
     </svg>
   );
 }
@@ -247,7 +282,7 @@ function FlexiChargerIcon({ className = "h-7 w-7" }: IconProps) {
       <path
         d="M17.4 6.2L11.2 16.5H15.6L13.6 25.8L21.5 14.8H16.8L17.4 6.2Z"
         fill="currentColor"
-        stroke="#13161d"
+        stroke="var(--uxf-bg-sidebar)"
         strokeWidth="1.1"
         strokeLinejoin="round"
       />

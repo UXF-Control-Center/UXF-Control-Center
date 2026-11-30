@@ -18,7 +18,7 @@ interface SystemInfoTabProps {
 function InfoRow({
   label,
   value,
-  valueClassName = "text-slate-100",
+  valueClassName = "text-[var(--uxf-text-primary)]",
 }: {
   label: string;
   value: string;
@@ -26,7 +26,7 @@ function InfoRow({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2.5 first:pt-1 last:pb-0.5">
-      <span className="shrink-0 text-[12.5px] text-[#94a3b8]">{label}</span>
+      <span className="shrink-0 text-[12.5px] text-[var(--uxf-text-muted)]">{label}</span>
       <span
         className={`text-right font-mono text-[12px] ${valueClassName}`}
       >
@@ -105,18 +105,18 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
 
   const bootColor =
     info?.hardware.secureBoot === "Enabled" || info?.hardware.bootMode === "UEFI"
-      ? "text-[#9be000]"
-      : "text-slate-100";
+      ? "text-[var(--uxf-accent-lime)]"
+      : "text-[var(--uxf-text-primary)]";
 
   return (
     <div className="uxf-tab-fade space-y-4">
       {/* Header Row */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-[22px] font-semibold tracking-tight text-white">
+          <h2 className="text-[22px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
             System Information
           </h2>
-          <p className="mt-0.5 text-[12.5px] text-[#8b949e]">
+          <p className="mt-0.5 text-[12.5px] text-[var(--uxf-text-muted)]">
             Hardware specifications, firmware, and Linux kernel environment
           </p>
         </div>
@@ -125,9 +125,9 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
           type="button"
           onClick={() => void handleCopyReport()}
           disabled={!info}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#2a3140] bg-[#1a1f29] px-4 py-1.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:border-[#3b465b] hover:bg-[#232936] hover:text-white disabled:opacity-50 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-elevated)] px-4 py-1.5 text-[12.5px] font-medium text-[var(--uxf-text-secondary)] transition-colors hover:border-[var(--uxf-text-muted)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] disabled:opacity-50 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
         >
-          <CopyIcon className="h-4 w-4 text-slate-300" />
+          <CopyIcon className="h-4 w-4 text-[var(--uxf-text-secondary)]" />
           <span>{copied ? "Copied Report!" : "Copy System Report"}</span>
         </button>
       </div>
@@ -138,21 +138,21 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
           {Array.from({ length: 4 }, (_, idx) => (
             <div
               key={idx}
-              className="h-52 animate-pulse rounded-2xl border border-[#1e232d] bg-[#12151c] p-5"
+              className="h-52 animate-pulse rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5"
             />
           ))}
         </div>
       ) : info ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Card 1: Hardware Model & BIOS */}
-          <section className="rounded-2xl border border-[#1e232d] bg-[#12151c] p-5">
+          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
             <div className="mb-3 flex items-center gap-2.5">
-              <MonitorLaptopIcon className="h-4.5 w-4.5 text-[#7dd3fc]" />
-              <h3 className="text-[16px] font-semibold text-white">
+              <MonitorLaptopIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-sky)]" />
+              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
                 Hardware Model & BIOS
               </h3>
             </div>
-            <div className="divide-y divide-[#1d222c]">
+            <div className="divide-y divide-[var(--uxf-border-divider)]">
               <InfoRow label="Manufacturer" value={info.hardware.manufacturer} />
               <InfoRow label="Product Model" value={info.hardware.productModel} />
               <InfoRow
@@ -172,14 +172,14 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
           </section>
 
           {/* Card 2: Operating System & Kernel */}
-          <section className="rounded-2xl border border-[#1e232d] bg-[#12151c] p-5">
+          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
             <div className="mb-3 flex items-center gap-2.5">
-              <TerminalPromptIcon className="h-4.5 w-4.5 text-[#38bdf8]" />
-              <h3 className="text-[16px] font-semibold text-white">
+              <TerminalPromptIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-sky)]" />
+              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
                 Operating System & Kernel
               </h3>
             </div>
-            <div className="divide-y divide-[#1d222c]">
+            <div className="divide-y divide-[var(--uxf-border-divider)]">
               <InfoRow label="Distribution" value={info.osKernel.distribution} />
               <InfoRow label="Kernel Release" value={info.osKernel.kernelRelease} />
               <InfoRow label="Display Server" value={info.osKernel.displayServer} />
@@ -188,14 +188,14 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
           </section>
 
           {/* Card 3: Processor & Graphics */}
-          <section className="rounded-2xl border border-[#1e232d] bg-[#12151c] p-5">
+          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
             <div className="mb-3 flex items-center gap-2.5">
-              <CpuChipIcon className="h-4.5 w-4.5 text-[#9be000]" />
-              <h3 className="text-[16px] font-semibold text-white">
+              <CpuChipIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-lime)]" />
+              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
                 Processor & Graphics
               </h3>
             </div>
-            <div className="divide-y divide-[#1d222c]">
+            <div className="divide-y divide-[var(--uxf-border-divider)]">
               <InfoRow label="CPU" value={info.processorGraphics.cpuModel} />
               <InfoRow label="Cores / Max Clock" value={coresDisplay} />
               <InfoRow
@@ -203,8 +203,8 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                 value={dgpuDisplay}
                 valueClassName={
                   dgpuDisplay.includes("Unavailable")
-                    ? "text-[#8b949e]"
-                    : "text-slate-100"
+                    ? "text-[var(--uxf-text-muted)]"
+                    : "text-[var(--uxf-text-primary)]"
                 }
               />
               <InfoRow
@@ -212,22 +212,22 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                 value={info.processorGraphics.integratedGpu}
                 valueClassName={
                   info.processorGraphics.integratedGpu === "Unavailable"
-                    ? "text-[#8b949e]"
-                    : "text-slate-100"
+                    ? "text-[var(--uxf-text-muted)]"
+                    : "text-[var(--uxf-text-primary)]"
                 }
               />
             </div>
           </section>
 
           {/* Card 4: Memory & Storage */}
-          <section className="rounded-2xl border border-[#1e232d] bg-[#12151c] p-5">
+          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
             <div className="mb-3 flex items-center gap-2.5">
-              <StorageDriveIcon className="h-4.5 w-4.5 text-[#9be000]" />
-              <h3 className="text-[16px] font-semibold text-white">
+              <StorageDriveIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-lime)]" />
+              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
                 Memory & Storage
               </h3>
             </div>
-            <div className="divide-y divide-[#1d222c]">
+            <div className="divide-y divide-[var(--uxf-border-divider)]">
               <InfoRow
                 label="Installed RAM"
                 value={info.memoryStorage.ramTotalDisplay}
@@ -238,8 +238,8 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                 value={info.memoryStorage.primaryDrive}
                 valueClassName={
                   info.memoryStorage.primaryDrive === "Unavailable"
-                    ? "text-[#8b949e]"
-                    : "text-slate-100"
+                    ? "text-[var(--uxf-text-muted)]"
+                    : "text-[var(--uxf-text-primary)]"
                 }
               />
               <InfoRow

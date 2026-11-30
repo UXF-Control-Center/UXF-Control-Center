@@ -1,14 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PreferencesState } from "../types/preferences";
 
-export function usePreferences() {
+export function usePreferences(isActive = true) {
   const [preferences, setPreferences] = useState<PreferencesState | null>(null);
   const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
+  const lastRefreshMsRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const now = Date.now();
+    lastRefreshMsRef.current = now;
     try {
       const next = await invoke<PreferencesState>("get_preferences_state");
       setPreferences(next);
@@ -43,7 +48,7 @@ export function usePreferences() {
     };
 
     const onWindowFocus = () => {
-      if (active) {
+      if (active && isActiveRef.current && Date.now() - lastRefreshMsRef.current > 1500) {
         void refresh();
       }
     };
@@ -60,24 +65,26 @@ export function usePreferences() {
     };
   }, [refresh]);
 
-  const togglePreference = useCallback(async (id: string) => {
-    setPendingIds((prev) => ({ ...prev, [id]: true }));
-    setError(null);
-    try {
-      const next = await invoke<PreferencesState>("toggle_preference", { id });
-      setPreferences(next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      // Resync with real OS state in case the underlying setting remained unchanged
-      void refresh();
-    } finally {
-      setPendingIds((prev) => {
-        const updated = { ...prev };
-        delete updated[id];
-        return updated;
-      });
-    }
-  }, [refresh]);
+  const togglePreference = useCallback(
+    async (id: string) => {
+      setPendingIds((prev) => ({ ...prev, [id]: true }));
+      setError(null);
+      try {
+        const next = await invoke<PreferencesState>("toggle_preference", { id });
+        setPreferences(next);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        void refresh();
+      } finally {
+        setPendingIds((prev) => {
+          const updated = { ...prev };
+          delete updated[id];
+          return updated;
+        });
+      }
+    },
+    [refresh]
+  );
 
   return {
     preferences,

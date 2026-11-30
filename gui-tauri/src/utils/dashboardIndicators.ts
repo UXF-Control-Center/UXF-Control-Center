@@ -1,5 +1,7 @@
 import type { PowerProfileId, PowerProfileState } from "../types/system";
 
+export type UiThemeMode = "dark" | "light";
+
 export const MEMORY_HIGH_THRESHOLD_PCT = 85;
 export const MEMORY_CLEAR_THRESHOLD_PCT = 82;
 
@@ -38,8 +40,8 @@ export interface CpuMeterTheme {
   ambientBackground: string;
 }
 
-const CPU_METER_THEMES: Record<PowerModeAccent, CpuMeterTheme> = {
-  // Exact Balanced-mode cyan/blue palette preserved pixel-for-pixel
+const CPU_METER_THEMES_DARK: Record<PowerModeAccent, CpuMeterTheme> = {
+  // Exact Balanced-mode cyan/blue palette preserved pixel-for-pixel on AMOLED
   blue: {
     accent: "blue",
     primary: "#00d8ff",
@@ -48,7 +50,7 @@ const CPU_METER_THEMES: Record<PowerModeAccent, CpuMeterTheme> = {
     rightDimDot: "#4b6273",
     hubFill: "#08131a",
     ambientBackground:
-      "radial-gradient(circle at center, rgba(0, 175, 240, 0.09) 0%, rgba(12, 15, 20, 0) 68%)",
+      "radial-gradient(circle at center, rgba(0, 175, 240, 0.11) 0%, rgba(0, 0, 0, 0) 68%)",
   },
   // Performance mode: Acer Golden Amber illumination across arc, needle, center ring & glow
   amber: {
@@ -59,7 +61,7 @@ const CPU_METER_THEMES: Record<PowerModeAccent, CpuMeterTheme> = {
     rightDimDot: "#52411B",
     hubFill: "#3A2A0A",
     ambientBackground:
-      "radial-gradient(circle at center, rgba(229, 160, 0, 0.22) 0%, rgba(12, 15, 20, 0) 68%)",
+      "radial-gradient(circle at center, rgba(229, 160, 0, 0.22) 0%, rgba(0, 0, 0, 0) 68%)",
   },
   // Power Saving mode: soft light-green illumination across active meter elements
   "light-green": {
@@ -70,7 +72,7 @@ const CPU_METER_THEMES: Record<PowerModeAccent, CpuMeterTheme> = {
     rightDimDot: "#3e594a",
     hubFill: "#08160e",
     ambientBackground:
-      "radial-gradient(circle at center, rgba(74, 222, 128, 0.09) 0%, rgba(12, 15, 20, 0) 68%)",
+      "radial-gradient(circle at center, rgba(74, 222, 128, 0.1) 0%, rgba(0, 0, 0, 0) 68%)",
   },
   // Unavailable / unknown profile
   muted: {
@@ -79,14 +81,61 @@ const CPU_METER_THEMES: Record<PowerModeAccent, CpuMeterTheme> = {
     secondary: "#475569",
     leftDimDot: "#475569",
     rightDimDot: "#334155",
-    hubFill: "#0d1117",
+    hubFill: "#080a0d",
     ambientBackground:
-      "radial-gradient(circle at center, rgba(100, 116, 139, 0.06) 0%, rgba(12, 15, 20, 0) 68%)",
+      "radial-gradient(circle at center, rgba(100, 116, 139, 0.06) 0%, rgba(0, 0, 0, 0) 68%)",
   },
 };
 
-export function getCpuMeterTheme(accent: PowerModeAccent): CpuMeterTheme {
-  return CPU_METER_THEMES[accent] ?? CPU_METER_THEMES.blue;
+const CPU_METER_THEMES_LIGHT: Record<PowerModeAccent, CpuMeterTheme> = {
+  blue: {
+    accent: "blue",
+    primary: "#0284c7",
+    secondary: "#0ea5e9",
+    leftDimDot: "#64748b",
+    rightDimDot: "#cbd5e1",
+    hubFill: "#e0f2fe",
+    ambientBackground:
+      "radial-gradient(circle at center, rgba(14, 165, 233, 0.09) 0%, rgba(255, 255, 255, 0) 68%)",
+  },
+  amber: {
+    accent: "amber",
+    primary: "#E5A000",
+    secondary: "#F59E0B",
+    leftDimDot: "#B45309",
+    rightDimDot: "#D1D5DB",
+    hubFill: "#FEF3C7",
+    ambientBackground:
+      "radial-gradient(circle at center, rgba(229, 160, 0, 0.14) 0%, rgba(255, 255, 255, 0) 68%)",
+  },
+  "light-green": {
+    accent: "light-green",
+    primary: "#16a34a",
+    secondary: "#22c55e",
+    leftDimDot: "#4d7c0f",
+    rightDimDot: "#cbd5e1",
+    hubFill: "#dcfce7",
+    ambientBackground:
+      "radial-gradient(circle at center, rgba(34, 197, 94, 0.1) 0%, rgba(255, 255, 255, 0) 68%)",
+  },
+  muted: {
+    accent: "muted",
+    primary: "#64748b",
+    secondary: "#475569",
+    leftDimDot: "#64748b",
+    rightDimDot: "#cbd5e1",
+    hubFill: "#f1f5f9",
+    ambientBackground:
+      "radial-gradient(circle at center, rgba(100, 116, 139, 0.06) 0%, rgba(255, 255, 255, 0) 68%)",
+  },
+};
+
+export function getCpuMeterTheme(
+  accent: PowerModeAccent,
+  uiTheme: UiThemeMode = "dark"
+): CpuMeterTheme {
+  const table = uiTheme === "light" ? CPU_METER_THEMES_LIGHT : CPU_METER_THEMES_DARK;
+  return table[accent] ?? table.blue;
 }
 
 export interface PowerModeVisualState {
@@ -162,14 +211,20 @@ export function isPowerProfileOptionSupported(
 }
 
 export function resolvePowerModeVisualState(
-  state: PowerProfileState | null
+  state: PowerProfileState | null,
+  uiTheme: UiThemeMode = "dark"
 ): PowerModeVisualState {
+  const edge = uiTheme === "light" ? "#d1d5db" : "#222731";
+
   if (!state || !state.available) {
     return {
       accent: "muted",
       effectiveMode: "unavailable",
-      hairlineClass: "from-[#262b36] via-[#374151]/55 to-[#262b36]",
-      chevronClass: "text-[#6b7280]/75",
+      hairlineClass:
+        uiTheme === "light"
+          ? "from-[#d1d5db] via-[#9ca3af]/70 to-[#d1d5db]"
+          : "from-[#222731] via-[#374151]/55 to-[#222731]",
+      chevronClass: uiTheme === "light" ? "text-[#6b7280]" : "text-[#6b7280]/75",
       degradedReasonLabel: null,
       holdSummary: null,
     };
@@ -190,8 +245,11 @@ export function resolvePowerModeVisualState(
       return {
         accent: "muted",
         effectiveMode: "unknown",
-        hairlineClass: "from-[#262b36] via-[#374151]/55 to-[#262b36]",
-        chevronClass: "text-[#6b7280]/75",
+        hairlineClass:
+          uiTheme === "light"
+            ? "from-[#d1d5db] via-[#9ca3af]/70 to-[#d1d5db]"
+            : "from-[#222731] via-[#374151]/55 to-[#222731]",
+        chevronClass: uiTheme === "light" ? "text-[#6b7280]" : "text-[#6b7280]/75",
         degradedReasonLabel,
         holdSummary,
       };
@@ -200,8 +258,11 @@ export function resolvePowerModeVisualState(
       return {
         accent: "amber",
         effectiveMode: "degraded-performance",
-        hairlineClass: "from-[#262b36] via-[#E5A000]/45 to-[#262b36]",
-        chevronClass: "text-[#FFC247]/80",
+        hairlineClass:
+          uiTheme === "light"
+            ? `from-[${edge}] via-[#E5A000]/75 to-[${edge}]`
+            : "from-[#222731] via-[#E5A000]/45 to-[#222731]",
+        chevronClass: uiTheme === "light" ? "text-[#D97706]" : "text-[#FFC247]/80",
         degradedReasonLabel,
         holdSummary,
       };
@@ -209,8 +270,11 @@ export function resolvePowerModeVisualState(
     return {
       accent: "amber",
       effectiveMode: "performance",
-      hairlineClass: "from-[#262b36] via-[#E5A000]/55 to-[#262b36]",
-      chevronClass: "text-[#FFC247]/85",
+      hairlineClass:
+        uiTheme === "light"
+          ? "from-[#d1d5db] via-[#E5A000]/80 to-[#d1d5db]"
+          : "from-[#222731] via-[#E5A000]/60 to-[#222731]",
+      chevronClass: uiTheme === "light" ? "text-[#D97706]" : "text-[#FFC247]/85",
       degradedReasonLabel: null,
       holdSummary,
     };
@@ -221,8 +285,11 @@ export function resolvePowerModeVisualState(
       accent: "blue",
       effectiveMode: "balanced",
       // Retain exact Balanced-mode blue appearance
-      hairlineClass: "from-[#262b36] via-[#00d8ff]/45 to-[#262b36]",
-      chevronClass: "text-[#00d8ff]/75",
+      hairlineClass:
+        uiTheme === "light"
+          ? "from-[#d1d5db] via-[#0284c7]/75 to-[#d1d5db]"
+          : "from-[#222731] via-[#00d8ff]/45 to-[#222731]",
+      chevronClass: uiTheme === "light" ? "text-[#0284c7]" : "text-[#00d8ff]/75",
       degradedReasonLabel,
       holdSummary,
     };
@@ -232,8 +299,11 @@ export function resolvePowerModeVisualState(
     return {
       accent: "light-green",
       effectiveMode: "power-saver",
-      hairlineClass: "from-[#262b36] via-[#4ade80]/45 to-[#262b36]",
-      chevronClass: "text-[#86efac]/85",
+      hairlineClass:
+        uiTheme === "light"
+          ? "from-[#d1d5db] via-[#16a34a]/75 to-[#d1d5db]"
+          : "from-[#222731] via-[#4ade80]/45 to-[#222731]",
+      chevronClass: uiTheme === "light" ? "text-[#16a34a]" : "text-[#86efac]/85",
       degradedReasonLabel,
       holdSummary,
     };
@@ -242,8 +312,11 @@ export function resolvePowerModeVisualState(
   return {
     accent: "muted",
     effectiveMode: "unknown",
-    hairlineClass: "from-[#262b36] via-[#374151]/55 to-[#262b36]",
-    chevronClass: "text-[#6b7280]/75",
+    hairlineClass:
+      uiTheme === "light"
+        ? "from-[#d1d5db] via-[#9ca3af]/70 to-[#d1d5db]"
+        : "from-[#222731] via-[#374151]/55 to-[#222731]",
+    chevronClass: uiTheme === "light" ? "text-[#6b7280]" : "text-[#6b7280]/75",
     degradedReasonLabel,
     holdSummary,
   };
@@ -255,40 +328,67 @@ export function getPowerPillClassName(params: {
   supported: boolean;
   isActive: boolean;
   isDegradedPerformance: boolean;
+  uiTheme?: UiThemeMode;
 }): string {
-  const { id, available, supported, isActive, isDegradedPerformance } = params;
+  const {
+    id,
+    available,
+    supported,
+    isActive,
+    isDegradedPerformance,
+    uiTheme = "dark",
+  } = params;
 
   if (!available || !supported) {
     if (id === "balanced" && !available) {
-      return "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#1f2630] bg-[#0b0e13] px-3.5 py-0.5 text-[#757e8c] opacity-55";
+      return uiTheme === "light"
+        ? "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#d1d5db] bg-[#f8fafc] px-3.5 py-0.5 text-[#6b7280] opacity-60"
+        : "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#1f2630] bg-[#000000] px-3.5 py-0.5 text-[#757e8c] opacity-55";
     }
-    return "pointer-events-none -skew-x-12 cursor-not-allowed px-3.5 py-0.5 text-[#757e8c] opacity-45";
+    return uiTheme === "light"
+      ? "pointer-events-none -skew-x-12 cursor-not-allowed px-3.5 py-0.5 text-[#9ca3af] opacity-60"
+      : "pointer-events-none -skew-x-12 cursor-not-allowed px-3.5 py-0.5 text-[#757e8c] opacity-45";
   }
 
   if (isActive) {
     if (id === "performance") {
       if (isDegradedPerformance) {
-        return "-skew-x-12 border border-[#E5A000]/70 bg-[#3A2A0A] px-3.5 py-0.5 font-medium text-[#FFC247] shadow-[0_0_12px_rgba(229,160,0,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247]";
+        return uiTheme === "light"
+          ? "-skew-x-12 border border-[#D97706] bg-[#FEF3C7] px-3.5 py-0.5 font-medium text-[#92400E] shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000]"
+          : "-skew-x-12 border border-[#E5A000]/70 bg-[#3A2A0A] px-3.5 py-0.5 font-medium text-[#FFC247] shadow-[0_0_12px_rgba(229,160,0,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247]";
       }
-      return "-skew-x-12 bg-[#E5A000] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(229,160,0,0.45)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247]";
+      return uiTheme === "light"
+        ? "-skew-x-12 bg-[#E5A000] px-3.5 py-0.5 font-semibold text-white shadow-[0_2px_10px_rgba(229,160,0,0.32)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000]"
+        : "-skew-x-12 bg-[#E5A000] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(229,160,0,0.45)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247]";
     }
     if (id === "balanced") {
-      // Exact existing blue pill styling
-      return "-skew-x-12 bg-[#00b8ff] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(0,184,255,0.4)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]";
+      return uiTheme === "light"
+        ? "-skew-x-12 bg-[#0284c7] px-3.5 py-0.5 font-semibold text-white shadow-[0_2px_10px_rgba(2,132,199,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#0284c7]"
+        : "-skew-x-12 bg-[#00b8ff] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(0,184,255,0.4)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]";
     }
     if (id === "power-saver") {
-      return "-skew-x-12 bg-[#4ade80] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(74,222,128,0.38)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#86efac]";
+      return uiTheme === "light"
+        ? "-skew-x-12 bg-[#16a34a] px-3.5 py-0.5 font-semibold text-white shadow-[0_2px_10px_rgba(22,163,74,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#16a34a]"
+        : "-skew-x-12 bg-[#4ade80] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(74,222,128,0.38)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#86efac]";
     }
   }
 
   const hoverClass =
-    id === "performance"
-      ? isDegradedPerformance
-        ? "text-[#E5A000]/80 hover:bg-[#3A2A0A]/75 hover:text-[#FFC247]"
-        : "text-[#94a3b8] hover:bg-[#E5A000]/14 hover:text-[#FFC247]"
-      : id === "balanced"
-        ? "text-[#94a3b8] hover:bg-[#00d8ff]/10 hover:text-[#7dd3fc]"
-        : "text-[#94a3b8] hover:bg-[#4ade80]/12 hover:text-[#86efac]";
+    uiTheme === "light"
+      ? id === "performance"
+        ? isDegradedPerformance
+          ? "text-[#B45309] hover:bg-[#FEF3C7] hover:text-[#92400E]"
+          : "text-[#4b5563] hover:bg-[#FEF3C7] hover:text-[#B45309]"
+        : id === "balanced"
+          ? "text-[#4b5563] hover:bg-[#e0f2fe] hover:text-[#0369a1]"
+          : "text-[#4b5563] hover:bg-[#dcfce7] hover:text-[#15803d]"
+      : id === "performance"
+        ? isDegradedPerformance
+          ? "text-[#E5A000]/80 hover:bg-[#3A2A0A]/75 hover:text-[#FFC247]"
+          : "text-[#94a3b8] hover:bg-[#E5A000]/14 hover:text-[#FFC247]"
+        : id === "balanced"
+          ? "text-[#94a3b8] hover:bg-[#00d8ff]/10 hover:text-[#7dd3fc]"
+          : "text-[#94a3b8] hover:bg-[#4ade80]/12 hover:text-[#86efac]";
 
   return `-skew-x-12 cursor-pointer px-3.5 py-0.5 font-medium transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${hoverClass}`;
 }
@@ -352,7 +452,6 @@ export function evaluateFanIndicator(
   }
 
   if (maxRpm === null || maxRpm === undefined || !Number.isFinite(maxRpm) || maxRpm <= 0) {
-    // Do not invent an inaccurate percentage or warning if supported max RPM is unknown.
     return {
       available: true,
       percent: null,

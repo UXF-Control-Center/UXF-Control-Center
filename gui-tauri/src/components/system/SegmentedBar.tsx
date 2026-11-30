@@ -26,20 +26,28 @@ export function SegmentedBar({
   return (
     <div className={`space-y-1.5 ${disabled ? "opacity-60" : ""}`}>
       <div className="flex w-full items-center justify-between text-[13.5px]">
-        <span className={disabled ? "text-[#7c8594]" : "text-[#cbd5e1]"}>
+        <span
+          className={
+            disabled
+              ? "text-[var(--uxf-text-dim)]"
+              : "text-[var(--uxf-text-secondary)]"
+          }
+        >
           {label}
         </span>
         <span
           className={`tabular-nums ${
-            disabled ? "text-[#7c8594]" : "text-slate-100"
+            disabled
+              ? "text-[var(--uxf-text-dim)]"
+              : "text-[var(--uxf-text-primary)]"
           }`}
         >
           {valueText}
         </span>
       </div>
       <div
-        className={`flex h-2.5 w-full items-center gap-[1.5px] rounded-none border bg-[#070a0f] px-0.5 py-0.5 ${
-          disabled ? "border-[#1f2630]" : "border-[#262b36]"
+        className={`flex h-2.5 w-full items-center gap-[1.5px] rounded-none border bg-[var(--uxf-segment-track)] px-0.5 py-0.5 ${
+          disabled ? "border-[var(--uxf-border)]" : "border-[var(--uxf-border-card)]"
         }`}
         aria-label={`${label}: ${valueText}`}
       >
@@ -50,8 +58,8 @@ export function SegmentedBar({
               key={i}
               className={`h-full flex-1 ${
                 lit
-                  ? "bg-[#9be000] shadow-[0_0_4px_rgba(155,224,0,0.45)]"
-                  : "bg-[#1a2029]"
+                  ? "bg-[var(--uxf-accent-lime)]"
+                  : "bg-[var(--uxf-segment-off)]"
               }`}
             />
           );
@@ -204,10 +212,18 @@ export function ConfigSliderRow({
     >
       <div
         className={`flex items-center gap-1.5 text-[13.5px] ${
-          disabled ? "text-[#848d9b]" : "text-[#e5e7eb]"
+          disabled
+            ? "text-[var(--uxf-text-dim)]"
+            : "text-[var(--uxf-text-primary)]"
         }`}
       >
-        <span className={disabled ? "text-[#848d9b]" : "text-[#cbd5e1]"}>
+        <span
+          className={
+            disabled
+              ? "text-[var(--uxf-text-dim)]"
+              : "text-[var(--uxf-text-secondary)]"
+          }
+        >
           {icon}
         </span>
         <span>{label}</span>
@@ -215,12 +231,12 @@ export function ConfigSliderRow({
           <span
             className={`ml-auto truncate text-[11px] font-normal tabular-nums ${
               disabled
-                ? "text-[#7c8594]"
+                ? "text-[var(--uxf-text-dim)]"
                 : tone === "muted"
-                  ? "text-[#9ca3af]"
+                  ? "text-[var(--uxf-text-muted)]"
                   : tone === "standby"
-                    ? "text-amber-300/90"
-                    : "text-[#cbd5e1]"
+                    ? "text-[var(--uxf-accent-warn-text)]"
+                    : "text-[var(--uxf-text-secondary)]"
             }`}
           >
             {valueText}
@@ -230,7 +246,9 @@ export function ConfigSliderRow({
 
       <div
         className={`mt-1 flex items-center justify-between text-[11px] font-medium tabular-nums ${
-          disabled ? "text-[#9ca3af]" : "text-[#e5e7eb]"
+          disabled
+            ? "text-[var(--uxf-text-dim)]"
+            : "text-[var(--uxf-text-primary)]"
         }`}
       >
         <span>{minLabel}</span>
@@ -259,8 +277,8 @@ export function ConfigSliderRow({
         }`}
       >
         <div
-          className={`flex h-[10px] items-center gap-[1.5px] rounded-none border bg-[#070a0f] px-0.5 py-[1px] ${
-            disabled ? "border-[#222a35]" : "border-[#262b36]"
+          className={`flex h-[10px] items-center gap-[1.5px] rounded-none border bg-[var(--uxf-segment-track)] px-0.5 py-[1px] ${
+            disabled ? "border-[var(--uxf-border)]" : "border-[var(--uxf-border-card)]"
           }`}
         >
           {Array.from({ length: segments }, (_, i) => {
@@ -270,29 +288,30 @@ export function ConfigSliderRow({
                 key={i}
                 className={`h-[6px] flex-1 ${
                   disabled
-                    ? "bg-[#2b3340]"
+                    ? "bg-[var(--uxf-segment-disabled)]"
                     : lit
                       ? tone === "muted"
-                        ? "bg-[#6b7280]/75"
+                        ? "bg-[var(--uxf-text-dim)]/75"
                         : tone === "standby"
-                          ? "bg-amber-400/65"
-                          : "bg-[#9be000]/90"
-                      : "bg-[#1a2029]"
+                          ? "bg-[#E5A000]/80"
+                          : "bg-[var(--uxf-accent-lime)]"
+                      : "bg-[var(--uxf-segment-off)]"
                 }`}
               />
             );
           })}
         </div>
 
-        {/* Upward-pointing triangular slider marker visible in reference Configuration panel */}
+        {/* Upward-pointing triangular slider marker */}
         <span
           aria-hidden="true"
           style={{
             left: `clamp(0px, calc(${disabled ? 0 : clamped}% - 4px), calc(100% - 8px))`,
+            borderBottomColor: disabled
+              ? "var(--uxf-text-dim)"
+              : "var(--uxf-slider-pointer)",
           }}
-          className={`absolute bottom-0 h-0 w-0 border-x-[4px] border-b-[6px] border-x-transparent ${
-            disabled ? "border-b-[#6b7280]" : "border-b-[#e5e7eb]"
-          }`}
+          className="absolute bottom-0 h-0 w-0 border-x-[4px] border-b-[6px] border-x-transparent"
         />
       </div>
     </div>

@@ -37,9 +37,9 @@ interface OverviewTabProps {
 function StatusDot({ tone }: { tone: "green" | "blue" | "amber" | "red" | "muted" }) {
   const cls =
     tone === "green"
-      ? "bg-[#9be000]"
+      ? "bg-[var(--uxf-accent-lime)]"
       : tone === "blue"
-        ? "bg-[#60a5fa]"
+        ? "bg-[var(--uxf-accent-blue)]"
         : tone === "amber"
           ? "bg-amber-400"
           : tone === "red"
@@ -59,23 +59,23 @@ function ServicePill({
 }) {
   const textCls =
     tone === "green"
-      ? "text-[#9be000]"
+      ? "text-[var(--uxf-accent-lime)]"
       : tone === "blue"
-        ? "text-[#7dd3fc]"
+        ? "text-[var(--uxf-accent-sky)]"
         : tone === "amber"
-          ? "text-amber-300"
+          ? "text-[var(--uxf-accent-warn-text)]"
           : tone === "red"
-            ? "text-red-400"
-            : "text-slate-400";
+            ? "text-[var(--uxf-accent-err-text)]"
+            : "text-[var(--uxf-text-muted)]";
 
   return (
     <div
       title={`${label}: ${statusText}`}
-      className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#202632] bg-[#171b24] px-2.5 py-2.5"
+      className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] px-2.5 py-2.5"
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <StatusDot tone={tone} />
-        <span className="truncate text-[11.5px] font-medium text-slate-200 xl:text-[12.5px]">
+        <span className="truncate text-[11.5px] font-medium text-[var(--uxf-text-primary)] xl:text-[12.5px]">
           {label}
         </span>
       </div>
@@ -103,8 +103,8 @@ function HardwareSummaryRow({
   fillPct: number;
   accentTone?: "lime" | "blue";
 }) {
-  const textCls = accentTone === "blue" ? "text-[#60a5fa]" : "text-[#9be000]";
-  const barCls = accentTone === "blue" ? "bg-[#60a5fa]" : "bg-[#9be000]";
+  const textCls = accentTone === "blue" ? "text-[var(--uxf-accent-blue)]" : "text-[var(--uxf-accent-lime)]";
+  const barCls = accentTone === "blue" ? "bg-[var(--uxf-accent-blue)]" : "bg-[var(--uxf-accent-lime)]";
   const clampedPct = Math.max(0, Math.min(100, fillPct));
 
   return (
@@ -112,11 +112,11 @@ function HardwareSummaryRow({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#171c25] ${iconTone}`}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--uxf-bg-subtle)] ${iconTone}`}
           >
             {icon}
           </span>
-          <span className="text-[14px] font-semibold text-white">{title}</span>
+          <span className="text-[14px] font-semibold text-[var(--uxf-text-primary)]">{title}</span>
         </div>
 
         <div className="flex w-32 shrink-0 items-center gap-2.5 sm:w-36">
@@ -125,7 +125,7 @@ function HardwareSummaryRow({
           >
             {metricText}
           </span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1e2430]">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--uxf-segment-off)]">
             <div
               className={`h-full rounded-full transition-all duration-300 ${barCls}`}
               style={{ width: `${clampedPct}%` }}
@@ -136,7 +136,7 @@ function HardwareSummaryRow({
 
       <div
         title={detail}
-        className="truncate pl-11 font-mono text-[11.5px] text-[#8b949e]"
+        className="truncate pl-11 font-mono text-[11.5px] text-[var(--uxf-text-muted)]"
       >
         {detail}
       </div>
@@ -162,8 +162,8 @@ export function OverviewTab({
       return {
         label: "Scanning...",
         tone: "muted" as const,
-        iconBg: "bg-[#1a1f28] border-[#29303e] text-slate-300",
-        textCls: "text-slate-200",
+        iconBg: "bg-[var(--uxf-bg-subtle)] border-[var(--uxf-border-strong)] text-[var(--uxf-text-secondary)]",
+        textCls: "text-[var(--uxf-text-primary)]",
         sub: "Evaluating subsystems asynchronously...",
       };
     }
@@ -171,8 +171,8 @@ export function OverviewTab({
       return {
         label: "Pending",
         tone: "muted" as const,
-        iconBg: "bg-[#1a1f28] border-[#29303e] text-slate-300",
-        textCls: "text-slate-200",
+        iconBg: "bg-[var(--uxf-bg-subtle)] border-[var(--uxf-border-strong)] text-[var(--uxf-text-secondary)]",
+        textCls: "text-[var(--uxf-text-primary)]",
         sub: `Uptime: ${formatDurationSeconds(uptimeSeconds)}`,
       };
     }
@@ -185,8 +185,8 @@ export function OverviewTab({
       return {
         label: "Healthy",
         tone: "green" as const,
-        iconBg: "bg-[#172312] border-[#2b421c] text-[#9be000]",
-        textCls: "text-[#9be000]",
+        iconBg: "bg-[var(--uxf-badge-passed-bg)] border-[var(--uxf-badge-passed-border)] text-[var(--uxf-accent-lime)]",
+        textCls: "text-[var(--uxf-accent-lime)]",
         sub: summarySub,
       };
     }
@@ -194,16 +194,16 @@ export function OverviewTab({
       return {
         label: "Attention Needed",
         tone: "red" as const,
-        iconBg: "bg-[#2a1518] border-[#4b2126] text-red-400",
-        textCls: "text-red-400",
+        iconBg: "bg-[var(--uxf-badge-fail-bg)] border-[var(--uxf-badge-fail-border)] text-[var(--uxf-accent-err-text)]",
+        textCls: "text-[var(--uxf-accent-err-text)]",
         sub: summarySub,
       };
     }
     return {
       label: "Degraded",
       tone: "amber" as const,
-      iconBg: "bg-[#282112] border-[#493b1a] text-amber-400",
-      textCls: "text-amber-300",
+      iconBg: "bg-[var(--uxf-badge-warn-bg)] border-[var(--uxf-badge-warn-border)] text-[var(--uxf-accent-warn-text)]",
+      textCls: "text-[var(--uxf-accent-warn-text)]",
       sub: summarySub,
     };
   }, [healthReport, healthRefreshing, healthCached, uptimeSeconds]);
@@ -303,7 +303,7 @@ export function OverviewTab({
       {/* Left Column */}
       <div className="flex min-w-0 flex-col gap-4">
         {/* Overall System Status Card */}
-        <section className="flex items-center gap-4 rounded-2xl border border-[#1e232d] bg-[#12151c] px-5 py-4">
+        <section className="flex items-center gap-4 rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] px-5 py-4">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border ${overallView.iconBg}`}
           >
@@ -314,7 +314,7 @@ export function OverviewTab({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-medium text-[#94a3b8]">
+            <div className="text-[13px] font-medium text-[var(--uxf-text-muted)]">
               Overall System Status
             </div>
             <div
@@ -322,27 +322,27 @@ export function OverviewTab({
             >
               {overallView.label}
             </div>
-            <div className="mt-1 truncate font-mono text-[12px] text-[#8b949e]">
+            <div className="mt-1 truncate font-mono text-[12px] text-[var(--uxf-text-muted)]">
               {overallView.sub}
             </div>
           </div>
         </section>
 
         {/* Hardware Summary Card */}
-        <section className="flex flex-1 flex-col rounded-2xl border border-[#1e232d] bg-[#12151c] p-5">
+        <section className="flex flex-1 flex-col rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
           <div className="mb-2.5 flex items-baseline justify-between gap-3">
-            <h2 className="text-[17px] font-semibold tracking-tight text-white whitespace-nowrap">
+            <h2 className="text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)] whitespace-nowrap">
               Hardware Summary
             </h2>
-            <span className="truncate font-mono text-[12px] text-[#8b949e]">
+            <span className="truncate font-mono text-[12px] text-[var(--uxf-text-muted)]">
               {laptopLabel}
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between divide-y divide-[#1d222c]">
+          <div className="flex flex-1 flex-col justify-between divide-y divide-[var(--uxf-border-divider)]">
             <HardwareSummaryRow
               icon={<CpuChipIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[#cbd5e1]"
+              iconTone="text-[var(--uxf-text-secondary)]"
               title="CPU"
               detail={`${cpuModel}${cpuTemp ? ` · ${cpuTemp}` : ""}`}
               metricText={cpuPct !== null ? `${cpuPct}%` : "--"}
@@ -350,7 +350,7 @@ export function OverviewTab({
             />
             <HardwareSummaryRow
               icon={<GpuCardIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[#9be000]"
+              iconTone="text-[var(--uxf-accent-lime)]"
               title="GPU"
               detail={gpuName}
               metricText={gpuMetricText}
@@ -358,7 +358,7 @@ export function OverviewTab({
             />
             <HardwareSummaryRow
               icon={<RamStickIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[#9be000]"
+              iconTone="text-[var(--uxf-accent-lime)]"
               title="Memory"
               detail={memDetail}
               metricText={memPct !== null ? `${memPct}%` : "--"}
@@ -366,7 +366,7 @@ export function OverviewTab({
             />
             <HardwareSummaryRow
               icon={<StorageDriveIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[#60a5fa]"
+              iconTone="text-[var(--uxf-accent-blue)]"
               title="Storage"
               detail={diskDetail}
               metricText={diskPct !== null ? `${diskPct}%` : "--"}
@@ -380,15 +380,15 @@ export function OverviewTab({
       {/* Right Column */}
       <div className="flex min-w-0 flex-col gap-4">
         {/* Services & Drivers Card */}
-        <section className="min-w-0 rounded-2xl border border-[#1e232d] bg-[#12151c] p-4 sm:p-5">
+        <section className="min-w-0 rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-4 sm:p-5">
           <div className="mb-3.5 flex items-center justify-between gap-2">
-            <h2 className="whitespace-nowrap text-[16.5px] font-semibold tracking-tight text-white">
+            <h2 className="whitespace-nowrap text-[16.5px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
               Services & Drivers
             </h2>
             <button
               type="button"
               onClick={() => onNavigateTab("health")}
-              className="shrink-0 cursor-pointer whitespace-nowrap text-[12px] font-medium text-[#7dd3fc] transition-colors hover:text-[#bae6fd] focus:outline-none focus-visible:underline"
+              className="shrink-0 cursor-pointer whitespace-nowrap text-[12px] font-medium text-[var(--uxf-accent-sky)] transition-colors hover:opacity-80 focus:outline-none focus-visible:underline"
             >
               View Diagnostics
             </button>
@@ -419,17 +419,17 @@ export function OverviewTab({
         </section>
 
         {/* Recent Activity Card */}
-        <section className="flex min-w-0 flex-1 flex-col rounded-2xl border border-[#1e232d] bg-[#12151c] p-4 sm:p-5">
+        <section className="flex min-w-0 flex-1 flex-col rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-4 sm:p-5">
           <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-semibold tracking-tight text-white">
+            <h2 className="text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
               Recent Activity
             </h2>
-            <span className="text-[12px] text-[#8b949e]">Session Log</span>
+            <span className="text-[12px] text-[var(--uxf-text-muted)]">Session Log</span>
           </div>
 
-          <div className="flex flex-1 flex-col divide-y divide-[#1d222c]">
+          <div className="flex flex-1 flex-col divide-y divide-[var(--uxf-border-divider)]">
             {displayedActivity.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center py-6 text-[13px] text-[#8b949e]">
+              <div className="flex flex-1 items-center justify-center py-6 text-[13px] text-[var(--uxf-text-muted)]">
                 Recording system events...
               </div>
             ) : (
@@ -452,10 +452,10 @@ export function OverviewTab({
                       <StatusDot tone={dotTone} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] leading-snug text-slate-200">
+                      <p className="text-[13.5px] leading-snug text-[var(--uxf-text-primary)]">
                         {item.message}
                       </p>
-                      <p className="mt-1 font-mono text-[11.5px] text-[#7c8594]">
+                      <p className="mt-1 font-mono text-[11.5px] text-[var(--uxf-text-dim)]">
                         {timeText} · {item.source}
                       </p>
                     </div>

@@ -50,9 +50,9 @@ export function SystemCenterPage({
   } = useSystemCenter(appVersion, activeTab);
 
   return (
-    <div ref={containerRef} className="flex min-h-full w-full min-w-0 flex-col bg-[#0a0c10]">
+    <div ref={containerRef} className="flex min-h-full w-full min-w-0 flex-col bg-[var(--uxf-bg-app)]">
       {/* Persistent System Center Header Bar with Centered Pill Navigation */}
-      <div className="sticky top-0 z-20 border-b border-[#181d26] bg-[#0a0c10]/95 px-4 py-3 backdrop-blur-xs lg:px-6">
+      <div className="sticky top-0 z-20 border-b border-[var(--uxf-border)] bg-[var(--uxf-bg-app)] px-4 py-3 lg:px-6">
         <div className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-2">
           {/* Left: Return to Dashboard + Title */}
           <div className="flex shrink-0 items-center gap-2.5">
@@ -61,13 +61,13 @@ export function SystemCenterPage({
               onClick={onBackToDashboard}
               title="Return to Dashboard"
               aria-label="Return to Dashboard"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#222834] bg-[#12151c] px-2.5 py-1 text-[11.5px] font-medium text-[#94a3b8] transition-colors hover:border-[#323b4c] hover:bg-[#191e28] hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--uxf-text-muted)] transition-colors hover:border-[var(--uxf-border-strong)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
             >
               <ArrowLeftIcon className="h-3.5 w-3.5" />
               <span className="hidden xl:inline">Dashboard</span>
             </button>
 
-            <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-white">
+            <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
               UXF System Center
             </span>
           </div>
@@ -75,7 +75,7 @@ export function SystemCenterPage({
           {/* Center: 5-Section Persistent Pill Navigation */}
           <nav
             aria-label="System Center sections"
-            className="flex shrink-0 items-center gap-0.5 rounded-full border border-[#202531] bg-[#11141b] p-1"
+            className="flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--uxf-border)] bg-[var(--uxf-bg-pill-container)] p-1"
           >
             {SYSTEM_CENTER_TABS.map((tab) => {
               const isSelected = tab.id === activeTab;
@@ -94,8 +94,8 @@ export function SystemCenterPage({
                   aria-current={isSelected ? "page" : undefined}
                   className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-medium transition-all duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] xl:px-4 xl:py-1.5 xl:text-[12.5px] ${
                     isSelected
-                      ? "bg-[#222732] font-semibold text-white shadow-xs"
-                      : "text-[#94a3b8] hover:text-slate-100"
+                      ? "bg-[var(--uxf-bg-pill-active)] font-semibold text-[var(--uxf-text-primary)] shadow-xs"
+                      : "text-[var(--uxf-text-muted)] hover:text-[var(--uxf-text-primary)]"
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -106,7 +106,7 @@ export function SystemCenterPage({
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                   )}
                   {showUpdateDot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#7dd3fc]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--uxf-accent-sky)]" />
                   )}
                 </button>
               );
@@ -115,7 +115,7 @@ export function SystemCenterPage({
 
           {/* Right: Version tag */}
           <div className="hidden shrink-0 justify-end sm:flex">
-            <span className="font-mono text-[11px] text-[#6b7280]">
+            <span className="font-mono text-[11px] text-[var(--uxf-text-dim)]">
               v{appVersion.replace(/^v/i, "")}
             </span>
           </div>

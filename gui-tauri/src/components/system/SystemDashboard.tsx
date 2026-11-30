@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useTheme } from "../../context/ThemeContext";
 import { useDesktopControls } from "../../hooks/useDesktopControls";
 import { usePowerProfiles } from "../../hooks/usePowerProfiles";
 import { usePreferences } from "../../hooks/usePreferences";
@@ -178,19 +179,22 @@ function DashboardCard({
 }) {
   return (
     <div
-      className={`relative rounded-none border border-[#1f2630] bg-[#0b0e13] px-2.5 py-2 ${className}`}
+      style={{ boxShadow: "var(--uxf-card-shadow)" }}
+      className={`relative rounded-none border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] px-2.5 py-2 ${className}`}
     >
       {/* Subtle L-shaped top-left and bottom-right corner accents matching reference */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-px -left-px h-2 w-2 border-t-[1.5px] border-l-[1.5px] border-[#6b7280]"
+        className="pointer-events-none absolute -top-px -left-px h-2 w-2 border-t-[1.5px] border-l-[1.5px] border-[var(--uxf-border-corner)]"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-px -bottom-px h-2 w-2 border-r-[1.5px] border-b-[1.5px] border-[#6b7280]"
+        className="pointer-events-none absolute -right-px -bottom-px h-2 w-2 border-r-[1.5px] border-b-[1.5px] border-[var(--uxf-border-corner)]"
       />
-      <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-[#181e27] pb-1">
-        <span className="text-[15px] font-medium text-[#e5e7eb]">{title}</span>
+      <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-[var(--uxf-border-divider)] pb-1">
+        <span className="text-[15px] font-medium text-[var(--uxf-text-primary)]">
+          {title}
+        </span>
         {headerRight}
       </div>
       {children}
@@ -198,7 +202,10 @@ function DashboardCard({
   );
 }
 
-export function SystemDashboard() {
+export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
+  const { theme: uiTheme } = useTheme();
+  const isLight = uiTheme === "light";
+
   const {
     identity,
     telemetry,
@@ -207,7 +214,7 @@ export function SystemDashboard() {
     fanFeedback,
     backendError,
     selectFanMode,
-  } = useSystemBackend();
+  } = useSystemBackend(isActive);
 
   const {
     controls,
@@ -225,7 +232,7 @@ export function SystemDashboard() {
     pendingIds: prefPendingIds,
     error: preferencesError,
     togglePreference,
-  } = usePreferences();
+  } = usePreferences(isActive);
 
   const {
     powerProfile,
@@ -234,8 +241,8 @@ export function SystemDashboard() {
     selectPowerProfile,
   } = usePowerProfiles();
 
-  const powerVisual = resolvePowerModeVisualState(powerProfile);
-  const meterTheme = getCpuMeterTheme(powerVisual.accent);
+  const powerVisual = resolvePowerModeVisualState(powerProfile, uiTheme);
+  const meterTheme = getCpuMeterTheme(powerVisual.accent, uiTheme);
 
   const isLiveConnected = Boolean(telemetry?.ready) && !backendError;
 
@@ -305,7 +312,7 @@ export function SystemDashboard() {
         gpuHeaderBadge =
           gpu.vramTotalMb > 0 ? (
             <span
-              className="text-[10px] text-[#6b7280] tabular-nums"
+              className="text-[10px] text-[var(--uxf-text-dim)] tabular-nums"
               title={`VRAM: ${gpu.vramUsedMb} / ${gpu.vramTotalMb} MB`}
             >
               {gpu.vramUsedMb}/{gpu.vramTotalMb} MB
@@ -331,7 +338,7 @@ export function SystemDashboard() {
       case "partial":
         gpuHeaderBadge = (
           <span
-            className="text-[10px] text-[#6b7280]"
+            className="text-[10px] text-[var(--uxf-text-dim)]"
             title={gpu.reason}
           >
             Temp Only
@@ -344,7 +351,7 @@ export function SystemDashboard() {
       case "sleeping":
         gpuHeaderBadge = (
           <span
-            className="text-[10px] text-[#6b7280]"
+            className="text-[10px] text-[var(--uxf-text-dim)]"
             title="dGPU runtime suspended to conserve power; polling paused"
           >
             Sleeping
@@ -356,7 +363,7 @@ export function SystemDashboard() {
         break;
       case "unavailable":
         gpuHeaderBadge = (
-          <span className="text-[10px] text-[#6b7280]" title={gpu.reason}>
+          <span className="text-[10px] text-[var(--uxf-text-dim)]" title={gpu.reason}>
             Unavailable
           </span>
         );
@@ -368,22 +375,22 @@ export function SystemDashboard() {
   }
 
   return (
-    <div className="flex min-h-full flex-col justify-between gap-2.5 bg-[#07090c] px-3.5 py-2.5 select-none lg:px-4">
+    <div className="flex min-h-full flex-col justify-between gap-2.5 bg-[var(--uxf-bg-app)] px-3.5 py-2.5 select-none lg:px-4">
       {/* 3-Column Reference Workspace */}
       <div className="grid flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[1.48fr_1.12fr_0.90fr]">
         {/* LEFT COLUMN: Open Hero Column (System Header + Profiles + CPU Dial + Fan Modes) */}
-        <section className="flex flex-col justify-between bg-[#07090c]">
+        <section className="flex flex-col justify-between bg-[var(--uxf-bg-app)]">
           {/* Header Row: "System" + Live Hardware Specs */}
           <div>
             <div className="flex flex-wrap items-start gap-x-5 gap-y-1">
               <div className="flex items-center gap-2">
-                <h2 className="text-[18px] font-normal tracking-wide text-slate-100">
+                <h2 className="text-[18px] font-normal tracking-wide text-[var(--uxf-text-primary)]">
                   System
                 </h2>
 
                 {!isLiveConnected && !backendError && (
-                  <span className="rounded border border-[#262b36] bg-[#11141a] px-1.5 py-[1px] font-mono text-[9px] tracking-wider text-[#6b7280] uppercase">
-                    Stage 2 Preview
+                  <span className="rounded border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-subtle)] px-1.5 py-[1px] font-mono text-[9px] tracking-wider text-[var(--uxf-text-dim)] uppercase">
+                    Connecting...
                   </span>
                 )}
 
@@ -394,16 +401,16 @@ export function SystemDashboard() {
                       fanStatus.error ??
                       "acer-control-daemon.service unreachable"
                     }
-                    className="rounded border border-amber-500/35 bg-amber-950/30 px-1.5 py-[1px] font-mono text-[9px] tracking-wider text-amber-400/90 uppercase"
+                    className="rounded border border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] px-1.5 py-[1px] font-mono text-[9px] tracking-wider text-[var(--uxf-accent-warn-text)] uppercase"
                   >
                     {backendError ? "Backend Offline" : "Daemon Offline"}
                   </span>
                 )}
               </div>
 
-              <div className="space-y-0.5 pt-0.5 text-[11px] leading-tight text-slate-300">
+              <div className="space-y-0.5 pt-0.5 text-[11px] leading-tight text-[var(--uxf-text-secondary)]">
                 <div>{identity?.cpuModel ?? "Detecting CPU..."}</div>
-                <div className="text-slate-400">
+                <div className="text-[var(--uxf-text-muted)]">
                   {identity?.gpuModel ?? "Detecting GPU..."}
                 </div>
               </div>
@@ -433,7 +440,7 @@ export function SystemDashboard() {
               />
             </div>
 
-            {/* System Power Mode Pills (Synchronized two-way with GNOME Quick Settings / tuned-ppd) */}
+            {/* System Power Mode Pills */}
             <div className="mt-2.5 flex flex-col items-center">
               <div
                 className="flex items-center gap-3 text-[11.5px] sm:gap-4"
@@ -443,7 +450,7 @@ export function SystemDashboard() {
                 {POWER_PROFILE_OPTIONS.map((opt) => {
                   const available = Boolean(powerProfile?.available);
                   const supported = isPowerProfileOptionSupported(powerProfile, opt.id);
-                  const isActive = available && powerProfile?.activeProfile === opt.id;
+                  const isActiveOption = available && powerProfile?.activeProfile === opt.id;
                   const isDegradedPerf =
                     opt.id === "performance" && Boolean(powerVisual.degradedReasonLabel);
                   const isClickable = available && supported && !powerPending;
@@ -456,7 +463,7 @@ export function SystemDashboard() {
                         ? `${opt.label} power mode is not supported on this system`
                         : isDegradedPerf
                           ? `Performance mode degraded: ${powerVisual.degradedReasonLabel}`
-                          : isActive && powerVisual.holdSummary
+                          : isActiveOption && powerVisual.holdSummary
                             ? `${opt.label} active (${powerVisual.holdSummary})`
                             : `Switch system power profile to ${opt.label} (GNOME synced)`;
 
@@ -467,15 +474,16 @@ export function SystemDashboard() {
                       disabled={!isClickable}
                       tabIndex={available && supported ? 0 : -1}
                       aria-disabled={!available || !supported}
-                      aria-pressed={isActive}
+                      aria-pressed={isActiveOption}
                       title={tooltip}
                       onClick={() => void selectPowerProfile(opt.id)}
                       className={`${getPowerPillClassName({
                         id: opt.id,
                         available,
                         supported,
-                        isActive,
+                        isActive: isActiveOption,
                         isDegradedPerformance: isDegradedPerf,
+                        uiTheme,
                       })} ${powerPending && available && supported ? "opacity-75" : ""}`}
                     >
                       <span className="inline-block skew-x-12">{opt.label}</span>
@@ -486,23 +494,23 @@ export function SystemDashboard() {
 
               <div className="mt-1 min-h-[14px] text-center text-[10px]">
                 {powerError ? (
-                  <span className="text-amber-400">{powerError}</span>
+                  <span className="text-[var(--uxf-accent-warn-text)]">{powerError}</span>
                 ) : powerProfile && !powerProfile.available && powerProfile.error !== "Initializing power profiles..." ? (
                   <span
-                    className="text-[#6b7280]"
+                    className="text-[var(--uxf-text-dim)]"
                     title={powerProfile.error ?? undefined}
                   >
                     Power profile service unavailable
                   </span>
                 ) : powerVisual.degradedReasonLabel &&
                   powerProfile?.activeProfile === "performance" ? (
-                  <span className="text-amber-400/90">
+                  <span className="text-[var(--uxf-accent-warn-text)]">
                     Performance degraded ({powerVisual.degradedReasonLabel})
                   </span>
                 ) : powerVisual.holdSummary ? (
-                  <span className="text-[#9ca3af]">{powerVisual.holdSummary}</span>
+                  <span className="text-[var(--uxf-text-muted)]">{powerVisual.holdSummary}</span>
                 ) : powerProfile?.available && powerProfile.activeProfile === "unknown" ? (
-                  <span className="text-[#6b7280]">
+                  <span className="text-[var(--uxf-text-dim)]">
                     Custom system power profile active
                   </span>
                 ) : null}
@@ -541,7 +549,7 @@ export function SystemDashboard() {
                       tabIndex={-1}
                       aria-disabled="true"
                       title={`${mode.label} Fan Mode — Not supported by backend`}
-                      className="pointer-events-none cursor-not-allowed px-3.5 py-0.5 text-[12px] text-[#757e8c] opacity-55"
+                      className="pointer-events-none cursor-not-allowed px-3.5 py-0.5 text-[12px] text-[var(--uxf-text-dim)] opacity-55"
                     >
                       {mode.label}
                     </button>
@@ -566,12 +574,27 @@ export function SystemDashboard() {
                         : (fanStatus.error ?? "Fan daemon unreachable")
                     }
                     onClick={() => void selectFanMode(mode.id)}
+                    style={
+                      fanStatus.daemonConnected && isSelected
+                        ? {
+                            backgroundColor: "var(--uxf-fan-selected-bg)",
+                            color: "var(--uxf-fan-selected-fg)",
+                            boxShadow: "var(--uxf-fan-selected-shadow)",
+                          }
+                        : fanStatus.daemonConnected
+                          ? {
+                              color: "var(--uxf-fan-unselected-fg)",
+                            }
+                          : undefined
+                    }
                     className={`-skew-x-12 px-3.5 py-0.5 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
                       !fanStatus.daemonConnected
-                        ? "cursor-not-allowed text-[#6b7280] opacity-45"
+                        ? "cursor-not-allowed text-[var(--uxf-text-dim)] opacity-45"
                         : isSelected
-                          ? "bg-[#00b8ff] text-[#0a0c10] shadow-[0_0_14px_rgba(0,184,255,0.4)]"
-                          : "text-[#7dd3fc] hover:bg-[#00d8ff]/10 hover:text-[#00d8ff]"
+                          ? ""
+                          : isLight
+                            ? "cursor-pointer hover:bg-[#e0f2fe]"
+                            : "cursor-pointer hover:bg-[#00d8ff]/10"
                     } ${fanPending ? "opacity-75" : ""}`}
                   >
                     <span className="inline-block skew-x-12">
@@ -584,19 +607,21 @@ export function SystemDashboard() {
 
             <div className="mt-1 min-h-[14px] text-center text-[10px]">
               {fanPending ? (
-                <span className="text-[#7dd3fc]">
+                <span className="text-[var(--uxf-accent-sky)]">
                   Applying fan mode...
                 </span>
               ) : fanFeedback ? (
                 <span
                   className={
-                    fanFeedback.ok ? "text-[#9be000]/90" : "text-amber-400"
+                    fanFeedback.ok
+                      ? "text-[var(--uxf-accent-lime)]"
+                      : "text-[var(--uxf-accent-warn-text)]"
                   }
                 >
                   {fanFeedback.message}
                 </span>
               ) : !fanStatus.daemonConnected && isLiveConnected ? (
-                <span className="text-[#6b7280]">
+                <span className="text-[var(--uxf-text-dim)]">
                   Daemon offline — Auto/Max fan controls unavailable
                 </span>
               ) : null}
@@ -630,7 +655,7 @@ export function SystemDashboard() {
             headerRight={
               telemetry?.fans.error && cpuFanRpm === null && gpuFanRpm === null ? (
                 <span
-                  className="text-[10px] text-amber-400/80"
+                  className="text-[10px] text-[var(--uxf-accent-warn-text)]"
                   title={telemetry.fans.error}
                 >
                   Unavailable
@@ -681,7 +706,7 @@ export function SystemDashboard() {
               preferencesError ? (
                 <span
                   title={preferencesError}
-                  className="text-[10px] text-amber-400/90"
+                  className="text-[10px] text-[var(--uxf-accent-warn-text)]"
                 >
                   Sync issue
                 </span>
@@ -693,7 +718,7 @@ export function SystemDashboard() {
                 const state = preferences?.items.find((i) => i.id === tile.id);
                 const label = state?.label ?? tile.fallbackLabel;
                 const supported = state?.supported ?? false;
-                const isActive = state?.active === true;
+                const isPrefActive = state?.active === true;
                 const isPending = Boolean(prefPendingIds[tile.id]);
 
                 if (!supported) {
@@ -712,12 +737,12 @@ export function SystemDashboard() {
                         tabIndex={-1}
                         aria-disabled="true"
                         aria-label={`${label} (Unsupported)`}
-                        className="pointer-events-none flex w-full flex-col items-center justify-center gap-1.5 rounded py-1 text-[#757e8c] opacity-45"
+                        className="pointer-events-none flex w-full flex-col items-center justify-center gap-1.5 rounded py-1 text-[var(--uxf-text-dim)] opacity-45"
                       >
                         <span className="flex h-10 w-10 items-center justify-center">
                           {renderPreferenceIcon(tile.id, false)}
                         </span>
-                        <span className="text-[12.5px] leading-tight tracking-tight text-[#7c8594]">
+                        <span className="text-[12.5px] leading-tight tracking-tight text-[var(--uxf-text-dim)]">
                           {label}
                         </span>
                       </button>
@@ -725,7 +750,7 @@ export function SystemDashboard() {
                   );
                 }
 
-                const tooltip = `${label}: ${isActive ? "Active / Enabled" : "Inactive / Disabled"}${
+                const tooltip = `${label}: ${isPrefActive ? "Active / Enabled" : "Inactive / Disabled"}${
                   state?.reason ? ` — ${state.reason}` : ""
                 }`;
 
@@ -734,25 +759,25 @@ export function SystemDashboard() {
                     key={tile.id}
                     type="button"
                     disabled={isPending}
-                    aria-pressed={isActive}
+                    aria-pressed={isPrefActive}
                     title={tooltip}
                     onClick={() => void togglePreference(tile.id)}
                     className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded py-1 transition-all duration-150 active:scale-[0.97] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
-                      isPending ? "opacity-70" : "hover:bg-[#141922]"
+                      isPending ? "opacity-70" : "hover:bg-[var(--uxf-bg-hover)]"
                     } ${
-                      isActive
-                        ? "text-[#9be000]"
-                        : "text-[#aeb6c4] hover:text-white"
+                      isPrefActive
+                        ? "text-[var(--uxf-accent-lime)]"
+                        : "text-[var(--uxf-text-secondary)] hover:text-[var(--uxf-text-primary)]"
                     }`}
                   >
                     <span className="flex h-10 w-10 items-center justify-center">
-                      {renderPreferenceIcon(tile.id, isActive)}
+                      {renderPreferenceIcon(tile.id, isPrefActive)}
                     </span>
                     <span
                       className={`text-[12.5px] leading-tight tracking-tight ${
-                        isActive
-                          ? "font-medium text-[#9be000]"
-                          : "text-[#c4cbd6]"
+                        isPrefActive
+                          ? "font-medium text-[var(--uxf-accent-lime)]"
+                          : "text-[var(--uxf-text-secondary)]"
                       }`}
                     >
                       {label}
@@ -798,7 +823,7 @@ export function SystemDashboard() {
             headerRight={
               controlsError ? (
                 <span
-                  className="max-w-[115px] truncate text-[10px] text-amber-400/90"
+                  className="max-w-[115px] truncate text-[10px] text-[var(--uxf-accent-warn-text)]"
                   title={controlsError}
                 >
                   {controlsError}

@@ -223,13 +223,13 @@ export function ColorBacklightWheel({
           })}
         </g>
 
-        {/* Outer dark bezel ring */}
+        {/* Outer bezel ring */}
         <circle
           cx={CX}
           cy={CY}
           r={R_OUTER + 5}
-          fill="#070a0f"
-          stroke="#181f2b"
+          fill="var(--uxf-wheel-bezel-fill)"
+          stroke="var(--uxf-wheel-bezel-stroke)"
           strokeWidth="1.1"
         />
 
@@ -242,8 +242,8 @@ export function ColorBacklightWheel({
               key={seg.hex}
               d={ringArcPath(R_INNER, R_OUTER, a0, a1)}
               fill={seg.hex}
-              stroke="#080b10"
-              strokeWidth="0.7"
+              stroke="var(--uxf-wheel-bezel-fill)"
+              strokeWidth="0.8"
               aria-label={seg.label}
               className="transition-opacity duration-150 hover:opacity-95"
             />
@@ -256,35 +256,35 @@ export function ColorBacklightWheel({
             R_OUTER + 3.5
           ).toFixed(1)} 0 0 1 ${m2x.toFixed(2)} ${m2y.toFixed(2)}`}
           fill="none"
-          stroke="#ffffff"
+          stroke="var(--uxf-wheel-arc-active)"
           strokeWidth="2.6"
           strokeLinecap="round"
         />
 
-        {/* Inner dark cutout circle */}
+        {/* Inner cutout circle */}
         <circle
           cx={CX}
           cy={CY}
           r={R_INNER - 1.5}
-          fill="#070a0f"
-          stroke="#1a212e"
+          fill="var(--uxf-bg-app)"
+          stroke="var(--uxf-wheel-bezel-stroke)"
           strokeWidth="1.1"
         />
       </svg>
 
       {/* Center Label + Custom 16.7M RGB picker pill */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5">
-        <span className="text-[14px] font-medium tracking-[0.02em] text-[#e5e7eb]">
+        <span className="text-[14px] font-medium tracking-[0.02em] text-[var(--uxf-text-primary)]">
           Color Backlight
         </span>
         <label
           title="Select custom 16.7M RGB backlight color"
-          className={`pointer-events-auto flex items-center gap-1.5 rounded border border-[#1f2633] bg-[#0b0e14]/90 px-2 py-0.5 text-[11px] font-mono text-[#9ca3af] uppercase transition-colors hover:border-[#374151] hover:text-slate-200 ${
+          className={`pointer-events-auto flex items-center gap-1.5 rounded border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-elevated)]/95 px-2 py-0.5 font-mono text-[11px] text-[var(--uxf-text-muted)] uppercase transition-colors hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)] ${
             disabled ? "pointer-events-none opacity-50" : "cursor-pointer"
           }`}
         >
           <span
-            className="h-2.5 w-2.5 rounded-[2px] border border-white/25"
+            className="h-2.5 w-2.5 rounded-[2px] border border-[var(--uxf-border-strong)]"
             style={{ backgroundColor: colorHex }}
           />
           <span>{colorHex}</span>

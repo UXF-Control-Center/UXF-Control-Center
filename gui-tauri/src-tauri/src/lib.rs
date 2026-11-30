@@ -436,6 +436,59 @@ async fn toggle_preference(
         .map_err(|e| format!("Toggle preference task failed: {e}"))?
 }
 
+fn ui_theme_config_path() -> Option<std::path::PathBuf> {
+    if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
+        let trimmed = xdg.trim();
+        if !trimmed.is_empty() {
+            return Some(
+                std::path::PathBuf::from(trimmed)
+                    .join("acer-control-center")
+                    .join("ui-theme"),
+            );
+        }
+    }
+    let home = std::env::var("HOME").ok()?;
+    let trimmed = home.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    Some(
+        std::path::PathBuf::from(trimmed)
+            .join(".config")
+            .join("acer-control-center")
+            .join("ui-theme"),
+    )
+}
+
+#[tauri::command]
+fn get_ui_theme() -> Option<String> {
+    let path = ui_theme_config_path()?;
+    let raw = std::fs::read_to_string(path).ok()?;
+    match raw.trim() {
+        "dark" => Some("dark".to_owned()),
+        "light" => Some("light".to_owned()),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+fn set_ui_theme(theme: String) -> Result<(), String> {
+    let normalized = match theme.trim() {
+        "dark" => "dark",
+        "light" => "light",
+        other => return Err(format!("Unsupported theme mode: {other}")),
+    };
+    let Some(path) = ui_theme_config_path() else {
+        return Ok(());
+    };
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed creating theme config dir: {e}"))?;
+    }
+    std::fs::write(&path, format!("{normalized}\n"))
+        .map_err(|e| format!("Failed saving ui theme preference: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let collector = TelemetryCollector::new();
@@ -500,7 +553,49 @@ pub fn run() {
             get_preferences_state,
             set_preference,
             toggle_preference,
+            get_ui_theme,
+            set_ui_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ui_theme_config_path_preserves_sibling_settings() {
+        let dir = std::env::temp_dir().join(format!(
+            "uxf_theme_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let cfg_dir = dir.join("acer-control-center");
+        std::fs::create_dir_all(&cfg_dir).unwrap();
+        let other = cfg_dir.join("minimize-to-tray");
+        std::fs::write(&other, "true\n").unwrap();
+
+        let prev_xdg = std::env::var_os("XDG_CONFIG_HOME");
+        unsafe {
+            std::env::set_var("XDG_CONFIG_HOME", &dir);
+        }
+
+        assert!(set_ui_theme("invalid".into()).is_err());
+        assert_eq!(set_ui_theme("light".into()), Ok(()));
+        assert_eq!(get_ui_theme(), Some("light".into()));
+        assert_eq!(set_ui_theme("dark".into()), Ok(()));
+        assert_eq!(get_ui_theme(), Some("dark".into()));
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "true\n");
+
+        unsafe {
+            match prev_xdg {
+                Some(v) => std::env::set_var("XDG_CONFIG_HOME", v),
+                None => std::env::remove_var("XDG_CONFIG_HOME"),
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

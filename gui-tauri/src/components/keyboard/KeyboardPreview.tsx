@@ -215,7 +215,7 @@ export function KeyboardPreview() {
   return (
     <div
       aria-label="Visual backlit laptop keyboard preview"
-      className="relative mx-auto w-full max-w-[620px] overflow-hidden rounded-[5px] border border-[#1a202b] bg-[#06080c] p-2"
+      className="relative mx-auto w-full max-w-[620px] overflow-hidden rounded-[5px] border border-[var(--uxf-kbd-tray-border)] bg-[var(--uxf-kbd-tray-bg)] p-2"
       style={{
         boxShadow: "var(--uxf-kbd-wrap-shadow, 0 10px 28px rgba(0, 0, 0, 0.65))",
       }}

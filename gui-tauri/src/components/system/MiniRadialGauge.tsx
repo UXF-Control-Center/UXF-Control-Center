@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTheme } from "../../context/ThemeContext";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
 
 interface MiniRadialGaugeProps {
@@ -32,9 +33,6 @@ function describeArc(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} ${sweep} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-// Reference mini-dials orient 0% at bottom (6 o'clock) clockwise, with a prominent
-// olive-lime ring track, glowing lime active needle, white radial endpoint tick,
-// and prominent percentage number centered above "%".
 export function MiniRadialGauge({
   percent,
   title,
@@ -43,6 +41,9 @@ export function MiniRadialGauge({
   detailTitle,
   warning = false,
 }: MiniRadialGaugeProps) {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+
   const filterId = `mini-gauge-${useId().replace(/:/g, "")}`;
   const isAvailable = percent !== null && Number.isFinite(percent);
   const isWarning = isAvailable && warning;
@@ -69,6 +70,75 @@ export function MiniRadialGauge({
   const tickInner = polar(cx, cy, 24, angleDeg);
   const tickOuter = polar(cx, cy, 34.5, angleDeg);
 
+  const outerFill = isLight
+    ? !isAvailable
+      ? "#f1f5f9"
+      : isWarning
+        ? "#fffbeb"
+        : "#f8fafc"
+    : !isAvailable
+      ? "#0a0c10"
+      : isWarning
+        ? "#2b1e06"
+        : "#090e06";
+
+  const outerStroke = isLight
+    ? !isAvailable
+      ? "#cbd5e1"
+      : isWarning
+        ? "#E5A000"
+        : "#65a30d"
+    : !isAvailable
+      ? "#374151"
+      : isWarning
+        ? "#E5A000"
+        : "#4b6816";
+
+  const trackStroke = isLight
+    ? !isAvailable
+      ? "#e5e7eb"
+      : isWarning
+        ? "#fde68a"
+        : "#e5e7eb"
+    : !isAvailable
+      ? "#1f242d"
+      : isWarning
+        ? "#4D370D"
+        : "#21320e";
+
+  const sweepStroke = isLight
+    ? isWarning
+      ? "#E5A000"
+      : "#65a30d"
+    : isWarning
+      ? "#E5A000"
+      : "#5a8216";
+
+  const innerFill = isLight ? "#ffffff" : "#000000";
+  const innerStroke = isLight
+    ? !isAvailable
+      ? "#cbd5e1"
+      : isWarning
+        ? "#D97706"
+        : "#65a30d"
+    : !isAvailable
+      ? "#374151"
+      : isWarning
+        ? "#B88000"
+        : "#486318";
+
+  const needleStroke = isLight
+    ? isWarning
+      ? "#D97706"
+      : "#65a30d"
+    : isWarning
+      ? "#FFC247"
+      : "#9be000";
+
+  const endpointTickStroke = isLight ? "#111827" : "#ffffff";
+  const valFill = !isAvailable ? (isLight ? "#9ca3af" : "#6b7280") : isLight ? "#111827" : "#f1f5f9";
+  const pctFill = !isAvailable ? (isLight ? "#9ca3af" : "#6b7280") : isLight ? "#4b5563" : "#cbd5e1";
+
   return (
     <div
       className="flex items-center gap-1.5 select-none"
@@ -92,7 +162,7 @@ export function MiniRadialGauge({
             width="190%"
             height="190%"
           >
-            <feGaussianBlur stdDeviation="2.4" result="blur" />
+            <feGaussianBlur stdDeviation={isLight ? "1.2" : "2.4"} result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -100,19 +170,15 @@ export function MiniRadialGauge({
           </filter>
         </defs>
 
-        {/* Outer boundary circle (~25% larger ring diameter) */}
+        {/* Outer boundary circle */}
         <circle
           cx={cx}
           cy={cy}
           r="34"
-          fill={
-            !isAvailable ? "#11141a" : isWarning ? "#3A2A0A" : "#0d1409"
-          }
-          fillOpacity={isAvailable ? "0.72" : "0.65"}
-          stroke={
-            !isAvailable ? "#374151" : isWarning ? "#E5A000" : "#4b6816"
-          }
-          strokeOpacity="0.85"
+          fill={outerFill}
+          fillOpacity={isLight ? "1" : isAvailable ? "0.78" : "0.65"}
+          stroke={outerStroke}
+          strokeOpacity={isLight ? "0.9" : "0.85"}
           strokeWidth="1.25"
         />
 
@@ -122,19 +188,17 @@ export function MiniRadialGauge({
           cy={cy}
           r={arcRadius}
           fill="none"
-          stroke={
-            !isAvailable ? "#1f242d" : isWarning ? "#4D370D" : "#21320e"
-          }
+          stroke={trackStroke}
           strokeWidth="11"
         />
 
-        {/* Subtle olive progress arc sweep (or Acer Golden Amber warning arc when over threshold) */}
+        {/* Progress arc sweep (or Acer Golden Amber warning arc when over threshold) */}
         {isAvailable && clampedFloat > 0.2 && (
           <path
             d={describeArc(cx, cy, arcRadius, startDeg, angleDeg)}
             fill="none"
-            stroke={isWarning ? "#E5A000" : "#5a8216"}
-            strokeOpacity={isWarning ? "0.78" : "0.65"}
+            stroke={sweepStroke}
+            strokeOpacity={isLight ? (isWarning ? "0.88" : "0.82") : isWarning ? "0.78" : "0.68"}
             strokeWidth="11"
           />
         )}
@@ -144,46 +208,44 @@ export function MiniRadialGauge({
           cx={cx}
           cy={cy}
           r="19.5"
-          fill="#0a0e0d"
-          stroke={
-            !isAvailable ? "#374151" : isWarning ? "#B88000" : "#486318"
-          }
-          strokeOpacity="0.85"
+          fill={innerFill}
+          stroke={innerStroke}
+          strokeOpacity="0.9"
           strokeWidth="1.15"
         />
 
         {isAvailable && (
           <>
-            {/* Glowing active radial indicator */}
+            {/* Active radial indicator */}
             <line
               x1={needleInner.x}
               y1={needleInner.y}
               x2={needleOuter.x}
               y2={needleOuter.y}
-              stroke={isWarning ? "#FFC247" : "#9be000"}
+              stroke={needleStroke}
               strokeWidth="4.4"
               strokeLinecap="butt"
-              filter={`url(#${filterId})`}
+              filter={isLight ? undefined : `url(#${filterId})`}
             />
 
-            {/* Crisp white radial endpoint tick on active arc edge */}
+            {/* Crisp radial endpoint tick on active arc edge */}
             <line
               x1={tickInner.x}
               y1={tickInner.y}
               x2={tickOuter.x}
               y2={tickOuter.y}
-              stroke="#ffffff"
+              stroke={endpointTickStroke}
               strokeWidth="1.5"
               strokeLinecap="round"
             />
           </>
         )}
 
-        {/* Prominent centered percentage value (~19px scaled) */}
+        {/* Prominent centered percentage value */}
         <text
           x={cx}
           y={cy - 2.5}
-          fill={isAvailable ? "#f1f5f9" : "#6b7280"}
+          fill={valFill}
           fontSize="18.5"
           fontWeight="500"
           textAnchor="middle"
@@ -193,11 +255,11 @@ export function MiniRadialGauge({
           {isAvailable ? clamped : "--"}
         </text>
 
-        {/* Compact % sign neatly positioned underneath */}
+        {/* Compact % sign */}
         <text
           x={cx}
           y={cy + 12.5}
-          fill={isAvailable ? "#cbd5e1" : "#6b7280"}
+          fill={pctFill}
           fontSize="8.5"
           fontWeight="500"
           textAnchor="middle"
@@ -210,21 +272,23 @@ export function MiniRadialGauge({
         <div
           className={`truncate text-[13px] font-normal transition-colors duration-200 ${
             !isAvailable
-              ? "text-[#6b7280]"
+              ? "text-[var(--uxf-text-dim)]"
               : isWarning
-                ? "text-[#FFE299]"
-                : "text-[#d1d5db]"
+                ? isLight
+                  ? "text-[#92400E]"
+                  : "text-[#FFE299]"
+                : "text-[var(--uxf-text-secondary)]"
           }`}
         >
           {title}
         </div>
         <div
-          className={`mt-0.5 truncate text-[13px] font-normal tracking-tight tabular-nums transition-colors duration-200 ${
+          className={`mt-0.5 truncate text-[13px] font-medium tracking-tight tabular-nums transition-colors duration-200 ${
             !isAvailable
-              ? "text-[#6b7280]"
+              ? "text-[var(--uxf-text-dim)]"
               : isWarning
-                ? "text-[#FFC247]"
-                : "text-slate-100"
+                ? "text-[var(--uxf-accent-amber-text)]"
+                : "text-[var(--uxf-text-primary)]"
           }`}
         >
           {displaySubtitle}

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTheme } from "../../context/ThemeContext";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
 import {
   getCpuMeterTheme,
@@ -35,10 +36,6 @@ function describeArc(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} ${sweep} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-// Reference dial mapping:
-// 0 GHz sits at -135 deg (bottom-left), 5 GHz sits at 0 deg (12 o'clock top).
-// Scale numbers 1..5 sit cleanly inside the graduated tick arc; right side (-135..+135)
-// finishes the symmetrical 270 deg radial dot/tick halo with a dim upper-right quadrant.
 const DIAL_START_DEG = -135;
 const DIAL_TOP_DEG = 0;
 const DIAL_END_DEG = 135;
@@ -50,11 +47,14 @@ export function CpuTachometer({
   tempC,
   accent = "blue",
 }: CpuTachometerProps) {
+  const { theme: uiTheme } = useTheme();
+  const isLight = uiTheme === "light";
+
   const uid = useId().replace(/:/g, "");
   const coreGlowId = `cpu-center-glow-${uid}`;
   const arcHaloId = `cpu-arc-halo-${uid}`;
   const activeGlowId = `cpu-accent-glow-${uid}`;
-  const theme = getCpuMeterTheme(accent);
+  const theme = getCpuMeterTheme(accent, uiTheme);
 
   const cx = 165;
   const cy = 152;
@@ -68,14 +68,14 @@ export function CpuTachometer({
   const needleDeg =
     DIAL_START_DEG + (ghz / maxGhz) * (DIAL_TOP_DEG - DIAL_START_DEG);
 
-  // Outer dotted burst field (4 concentric rings along the 270° span)
+  // Outer dotted burst field (4 concentric rings along the 270 deg span)
   const dotRings = [118, 128, 138, 148];
   const dotAngles: number[] = [];
   for (let deg = DIAL_START_DEG; deg <= DIAL_END_DEG; deg += 4.5) {
     dotAngles.push(deg);
   }
 
-  // Fine inner scale ticks (72 steps across -135°..+135°)
+  // Fine inner scale ticks (72 steps across -135..+135)
   const minorTicks: number[] = [];
   for (let i = 0; i <= 72; i += 1) {
     minorTicks.push(DIAL_START_DEG + (i / 72) * (DIAL_END_DEG - DIAL_START_DEG));
@@ -83,7 +83,7 @@ export function CpuTachometer({
 
   const labels = [1, 2, 3, 4, 5];
 
-  // Bottom utilization mini-arc (-40° around bottom center -> +40°)
+  // Bottom utilization mini-arc
   const utilStart = 220;
   const utilEnd = 140;
   const utilSpan = 80;
@@ -95,6 +95,21 @@ export function CpuTachometer({
   const needleTip = polarToCartesian(cx, cy, 108, needleDeg);
   const needleBase = polarToCartesian(cx, cy, 16, needleDeg);
 
+  // Theme-adapted structural stroke/text colors
+  const dimArcStroke = isLight ? "#d1d5db" : "#2d3748";
+  const brightArcStroke = isLight ? "#374151" : "#e8eff7";
+  const majorTickStroke = isLight ? "#111827" : "#f1f5f9";
+  const leftMinorTickStroke = isLight ? "#64748b" : "#a9bed4";
+  const rightMinorTickStroke = isLight ? "#cbd5e1" : "#3c4757";
+  const topStopStroke = isLight ? "#111827" : "#f8fafc";
+  const scaleLabelFill = isLight ? "#1f2937" : "#e2e8f0";
+  const wingLineStroke = isLight ? "#9ca3af" : "#cbd5e1";
+  const cpuTextFill = isLight ? "#374151" : "#e2e8f0";
+  const utilTrackStroke = isLight ? "#e5e7eb" : "#1b2633";
+  const primaryValFill = isLight ? "#111827" : "#f1f5f9";
+  const unitFill = isLight ? "#4b5563" : "#cbd5e1";
+  const subLabelFill = isLight ? "#6b7280" : "#94a3b8";
+
   return (
     <div className="relative flex w-full flex-col items-center justify-center select-none">
       <svg
@@ -105,19 +120,27 @@ export function CpuTachometer({
       >
         <defs>
           <radialGradient id={coreGlowId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={theme.primary} stopOpacity="0.32" />
-            <stop offset="52%" stopColor={theme.secondary} stopOpacity="0.11" />
+            <stop
+              offset="0%"
+              stopColor={theme.primary}
+              stopOpacity={isLight ? "0.2" : "0.32"}
+            />
+            <stop
+              offset="52%"
+              stopColor={theme.secondary}
+              stopOpacity={isLight ? "0.08" : "0.11"}
+            />
             <stop offset="100%" stopColor={theme.secondary} stopOpacity="0" />
           </radialGradient>
           <filter id={arcHaloId} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="5.5" result="blur" />
+            <feGaussianBlur stdDeviation={isLight ? "3.5" : "5.5"} result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
           <filter id={activeGlowId} x="-35%" y="-35%" width="170%" height="170%">
-            <feGaussianBlur stdDeviation="2.6" result="blur" />
+            <feGaussianBlur stdDeviation={isLight ? "1.6" : "2.6"} result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -135,10 +158,10 @@ export function CpuTachometer({
             const activeSide = deg <= needleDeg;
             const leftScaleSide = deg <= DIAL_TOP_DEG;
             const opacity = activeSide
-              ? 0.56 - ringIdx * 0.11
+              ? (isLight ? 0.65 : 0.56) - ringIdx * 0.11
               : leftScaleSide
-                ? 0.34 - ringIdx * 0.06
-                : 0.18 - ringIdx * 0.035;
+                ? (isLight ? 0.42 : 0.34) - ringIdx * 0.06
+                : (isLight ? 0.25 : 0.18) - ringIdx * 0.035;
             return (
               <circle
                 key={`${r}-${deg}`}
@@ -152,7 +175,7 @@ export function CpuTachometer({
                       ? theme.leftDimDot
                       : theme.rightDimDot
                 }
-                opacity={Math.max(0.05, opacity)}
+                opacity={Math.max(0.06, opacity)}
               />
             );
           })
@@ -165,7 +188,7 @@ export function CpuTachometer({
           r="56"
           fill="none"
           stroke={theme.primary}
-          strokeOpacity="0.28"
+          strokeOpacity={isLight ? "0.35" : "0.28"}
           strokeWidth="1.25"
         />
         <circle
@@ -174,7 +197,7 @@ export function CpuTachometer({
           r="43"
           fill="none"
           stroke={theme.secondary}
-          strokeOpacity="0.34"
+          strokeOpacity={isLight ? "0.32" : "0.34"}
           strokeWidth="10"
         />
         <circle
@@ -183,7 +206,7 @@ export function CpuTachometer({
           r="16"
           fill={theme.hubFill}
           stroke={theme.primary}
-          strokeOpacity="0.78"
+          strokeOpacity={isLight ? "0.85" : "0.78"}
           strokeWidth="1.6"
         />
 
@@ -192,7 +215,7 @@ export function CpuTachometer({
           d={describeArc(cx, cy, 108, DIAL_START_DEG, needleDeg + 8)}
           fill="none"
           stroke={theme.primary}
-          strokeOpacity="0.42"
+          strokeOpacity={isLight ? "0.26" : "0.42"}
           strokeWidth="6"
           filter={`url(#${arcHaloId})`}
         />
@@ -201,13 +224,13 @@ export function CpuTachometer({
         <path
           d={describeArc(cx, cy, 106, DIAL_TOP_DEG, DIAL_END_DEG)}
           fill="none"
-          stroke="#2d3748"
+          stroke={dimArcStroke}
           strokeWidth="1.5"
         />
         <path
           d={describeArc(cx, cy, 106, DIAL_START_DEG, DIAL_TOP_DEG)}
           fill="none"
-          stroke="#e8eff7"
+          stroke={brightArcStroke}
           strokeWidth="2.4"
         />
         <path
@@ -235,13 +258,13 @@ export function CpuTachometer({
               y2={p2.y}
               stroke={
                 isMajor
-                  ? "#f1f5f9"
+                  ? majorTickStroke
                   : isLeftActive
-                    ? "#a9bed4"
-                    : "#3c4757"
+                    ? leftMinorTickStroke
+                    : rightMinorTickStroke
               }
               strokeWidth={isMajor ? 1.9 : 1}
-              opacity={isLeftActive ? 0.92 : 0.65}
+              opacity={isLeftActive ? 0.92 : isLight ? 0.8 : 0.65}
             />
           );
         })}
@@ -252,7 +275,7 @@ export function CpuTachometer({
           y1={cy - 107}
           x2={cx}
           y2={cy - 86}
-          stroke="#f8fafc"
+          stroke={topStopStroke}
           strokeWidth="2.4"
         />
 
@@ -273,7 +296,7 @@ export function CpuTachometer({
           );
         })()}
 
-        {/* Numeric GHz scale labels (1..5) positioned inside tick arc matching reference */}
+        {/* Numeric GHz scale labels (1..5) */}
         {labels.map((val) => {
           const deg =
             val === 5
@@ -285,7 +308,7 @@ export function CpuTachometer({
               key={val}
               x={pos.x}
               y={pos.y}
-              fill="#e2e8f0"
+              fill={scaleLabelFill}
               fontSize="11.5"
               fontWeight="600"
               textAnchor="middle"
@@ -307,13 +330,13 @@ export function CpuTachometer({
           strokeLinecap="round"
           filter={`url(#${activeGlowId})`}
         />
-        <circle cx={cx} cy={cy} r="4.5" fill={theme.primary} opacity="0.9" />
+        <circle cx={cx} cy={cy} r="4.5" fill={theme.primary} opacity="0.95" />
 
         {/* Angled reference wing frame & callout underlines with centered "CPU" label */}
         <polyline
           points="10,254 86,254 128,210 144,210"
           fill="none"
-          stroke="#cbd5e1"
+          stroke={wingLineStroke}
           strokeWidth="1.25"
           strokeOpacity="0.88"
           strokeLinejoin="round"
@@ -321,7 +344,7 @@ export function CpuTachometer({
         <polyline
           points="186,210 202,210 244,254 318,254"
           fill="none"
-          stroke="#cbd5e1"
+          stroke={wingLineStroke}
           strokeWidth="1.25"
           strokeOpacity="0.88"
           strokeLinejoin="round"
@@ -329,7 +352,7 @@ export function CpuTachometer({
         <text
           x={cx}
           y="210"
-          fill="#e2e8f0"
+          fill={cpuTextFill}
           fontSize="13.5"
           fontWeight="500"
           letterSpacing="1.6"
@@ -343,7 +366,7 @@ export function CpuTachometer({
         <path
           d={describeArc(cx, cy, 78, utilEnd, utilStart)}
           fill="none"
-          stroke="#1b2633"
+          stroke={utilTrackStroke}
           strokeWidth="4.8"
           strokeLinecap="round"
         />
@@ -360,7 +383,7 @@ export function CpuTachometer({
         <text
           x={cx}
           y="249"
-          fill="#f1f5f9"
+          fill={primaryValFill}
           fontSize="14.5"
           fontWeight="500"
           textAnchor="middle"
@@ -371,7 +394,7 @@ export function CpuTachometer({
         <text
           x={cx}
           y="266"
-          fill="#94a3b8"
+          fill={subLabelFill}
           fontSize="11"
           textAnchor="middle"
         >
@@ -382,7 +405,7 @@ export function CpuTachometer({
         <text
           x="61"
           y="246"
-          fill="#f1f5f9"
+          fill={primaryValFill}
           fontSize="26"
           fontWeight="300"
           textAnchor="end"
@@ -393,20 +416,20 @@ export function CpuTachometer({
         <text
           x="64"
           y="246"
-          fill="#cbd5e1"
+          fill={unitFill}
           fontSize="10.5"
           textAnchor="start"
         >
           MHz
         </text>
-        <g transform="translate(29, 263)" stroke="#9ca3af" fill="none">
+        <g transform="translate(29, 263)" stroke={subLabelFill} fill="none">
           <path d="M2 8a6 6 0 0 1 12 0" strokeWidth="1.2" />
           <path d="M8 8l3-3" strokeWidth="1.2" strokeLinecap="round" />
         </g>
         <text
           x="61"
           y="271"
-          fill="#9ca3af"
+          fill={subLabelFill}
           fontSize="10.5"
           textAnchor="middle"
         >
@@ -417,7 +440,7 @@ export function CpuTachometer({
         <text
           x="291"
           y="246"
-          fill="#f1f5f9"
+          fill={primaryValFill}
           fontSize="26"
           fontWeight="300"
           textAnchor="end"
@@ -428,19 +451,19 @@ export function CpuTachometer({
         <text
           x="295"
           y="236"
-          fill="#cbd5e1"
+          fill={unitFill}
           fontSize="11"
           textAnchor="start"
         >
           °C
         </text>
-        <g transform="translate(244, 261)" stroke="#9ca3af" fill="none">
+        <g transform="translate(244, 261)" stroke={subLabelFill} fill="none">
           <path d="M5 2v7.2a2 2 0 1 0 2.5 0V2a1.25 1.25 0 0 0-2.5 0Z" strokeWidth="1.15" />
         </g>
         <text
           x="286"
           y="271"
-          fill="#9ca3af"
+          fill={subLabelFill}
           fontSize="10.5"
           textAnchor="middle"
         >
