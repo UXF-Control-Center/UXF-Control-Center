@@ -5,133 +5,135 @@
 [![Architecture: x86_64](https://img.shields.io/badge/Arch-x86__64-brightgreen.svg)]()
 [![Release: v2.0.2-6](https://img.shields.io/badge/Release-v2.0.2--6-orange.svg)](https://github.com/Urxfather/UXF-Control-Center/releases)
 
-**UXF-Control-Center** is an independently maintained, modern Linux control center and DKMS hardware driver suite built specifically for supported Acer gaming laptops. 
+**UXF-Control-Center** is a modern Linux control center and hardware driver suite built for supported Acer laptops.
 
-It pairs a high-performance desktop interface (**Tauri v2 + React 19**) with a native system daemon (`acer-control-daemon`), low-level character device ioctl drivers (`acer_io`), and ACPI embedded-controller backends (`acer_acpi`) to bring full fan speed controls, thermal monitoring, RGB keyboard lighting effects, and desktop integration to Linux users.
-
----
-
-## Hardware Compatibility
-
-Different Acer laptop models use varied embedded controllers (EC), ACPI methods, and WMI interfaces. UXF-Control-Center features hardware-aware probing to ensure safe and stable operation.
-
-### Tested & Verified Hardware
-* **Acer Aspire 7 A715-79G** (`AlgAl15g53`, Intel Core 5 210H, NVIDIA RTX 3050 / Intel Arc)
-  * **Backend:** `acer_acpi` (EC ACPI interface)
-  * **Cooling:** Dual-channel fan tachometer telemetry and Auto / Max fan control.
-  * **Lighting:** RGB static color, 4 brightness steps, Rainbow cycle, and Breathing mode.
-  * **Telemetry:** Real-time CPU/GPU temperatures, live CPU frequencies, memory, and storage metrics.
-  * **Desktop Controls:** Display brightness, GNOME Blue Light (Night Light), and system audio volume.
-
-### Recognized Acer Models
-Other Acer gaming laptops (such as select Nitro and Predator models) are recognized and supported through dynamic backend selection (`acer_acpi` or fallback `acer_wmi`). Some proprietary features may vary depending on firmware capabilities.
-
-### Untested / Non-Acer Hardware
-UXF-Control-Center safely checks DMI identifiers on startup. If an unverified or non-Acer motherboard is detected, the application operates in safe read-only mode to prevent unintended hardware mutations.
-
-> [!NOTE]
-> **Flexikey & FlexiCharger:** Key macro binding and battery charge threshold limiters are currently under architectural development and remain in a "Coming Soon" state.
-
----
-
-## Features
-
-- **Modern Desktop GUI:** Built with Tauri v2, React 19, and Vite for ultra-low memory overhead (~30 MB RAM) and sub-second launch times.
-- **Cooling & Fan Controls:** Real-time CPU and GPU tachometers with one-click toggles between Auto and Max speed profiles.
-- **RGB Keyboard Lighting:** Full control over static RGB lighting (custom hex/RGB wheel), 4-step backlight brightness, Rainbow gradient animation, and Breathing effects.
-- **Hardware Telemetry Dashboard:** Live monitoring of CPU/GPU diode temperatures, clock speeds, system RAM, and swap/storage allocations.
-- **Desktop Controls & Preferences:** Integrated screen brightness slider, GNOME Blue Light (Night Light) toggle with color temperature slider, system audio volume, touchpad toggle, camera switch, and lock key indicators.
-- **Automated DKMS Driver:** Includes the `acer-keyboard 0.1.1` kernel driver with Linux kernel 7.3+ compatibility, automated multi-kernel builds, and udev permission rules.
-- **First-Launch Health Diagnostics:** In-app subsystem diagnostic audit (accessible via the `[i]` icon) scanning hardware DMI, kernel modules, DKMS build status, Secure Boot MOK keys, D-Bus communication, and device permissions.
-- **Automated Update Alerts:** Background GitHub Releases checker with in-app notifications and copyable DNF update commands.
-- **Fallback Desktop Interface:** The original eframe/egui GUI is retained at `/usr/bin/acer-control-center` as a fallback.
+It combines a fast desktop app (**Tauri v2 + React**) with a native background system service (`acer-control-daemon`) and DKMS kernel drivers (`acer_keyboard`, `acer_acpi`, `acer_io`) to give Linux users clean control over fan speeds, system power modes, thermal monitoring, RGB keyboard lighting, and desktop preferences.
 
 ---
 
 ## Feature Showcase
 
-Live screen captures recorded directly on an Acer Aspire 7 A715-79G running Fedora Linux.
+All previews below were captured on an **Acer Aspire 7 A715-79G** running **Fedora 45**.
 
-### 1. System Dashboard & Monitoring
-Real-time telemetry showing live CPU frequencies, dial gauge animations, diode temperatures, dual-channel fan tachometers, memory/storage allocation, and desktop controls.
+### 1. System Dashboard
 
-![System Monitoring](docs/screenshots/system-monitoring.gif)
+The main dashboard gives you live hardware monitoring and quick system controls in one view:
 
----
+- **Cooling & Fan Control:** Watch real-time CPU and GPU fan RPM gauges and switch between **Auto** and **Max** fan speeds.
+- **Power Modes:** Switch cleanly between **Performance**, **Balanced**, and **Power Saving** modes, synchronized with GNOME Quick Settings (`tuned-ppd`).
+- **Live Telemetry:** Track live CPU clock speed, utilization, and temperature on the central tachometer, alongside GPU frequency/load and circular Memory & Storage gauges.
+- **Preferences & Configuration:** Toggle **Super Lock**, **Super-Fn Swap**, **Camera**, **Touchpad**, **Num Lock**, and **Caps Lock** (based on board support), and adjust **Blue Light Filter** (GNOME Night Light), display **Brightness**, and system **Volume**.
 
-### 2. Keyboard LED & RGB Control
-Single-zone RGB backlight customization with dynamic 360° color wheel selection, palette presets, 4-step backlight brightness, Rainbow gradient cycle, and Breathing pulse animations.
-
-![Keyboard & RGB Control](docs/screenshots/keyboard-rgb.gif)
-
----
-
-### 3. Upcoming Features
-Preview of upcoming architectural modules currently under active development. Flexikey (custom macro and key remapping) and FlexiCharger (battery charge threshold limiter) are not yet available in the current release.
-
-![Upcoming Features](docs/screenshots/coming-soon.gif)
+<img src="docs/media/system-dashboard.gif" alt="UXF-Control-Center System Dashboard Preview" width="100%" />
 
 ---
 
-### 4. Complete Feature Overview
-All-in-one information and diagnostic modal accessible via the navigation header. Includes system identity, live multi-subsystem First-Launch Health Diagnostics (kernel modules, Secure Boot MOK keys, D-Bus daemon, device permissions), and the automated GitHub update checker.
+### 2. Dark Mode & Light Mode
 
-![Complete Feature Overview](docs/screenshots/feature-overview.gif)
+Customize the appearance to match your desktop theme or lighting environment:
+
+- **AMOLED Dark Mode:** Pure `#000000` black background across the window, sidebar, cards, and modals.
+- **Light Mode:** Clean `#FFFFFF` white background with high-contrast dark text and preserved indicator accents.
+- **Title Bar Theme Toggle:** Switch themes instantly at any time using the Moon/Sun button beside the window controls.
+- **Persistent Preference:** Your selected theme stays saved across application restarts.
+
+<img src="docs/media/dark-light-mode.gif" alt="UXF-Control-Center AMOLED Dark Mode and Light Mode Switch" width="100%" />
+
+---
+
+### 3. LED Keyboard
+
+Control your laptop's single-zone RGB keyboard backlight with a live interactive preview:
+
+- **Lighting Modes:** Choose between **Static** (single custom color), **Breathing** (smooth pulsing), and **Rainbow** (continuous spectrum cycle).
+- **Color Backlight Wheel:** Pick colors from the 12-segment circular color wheel with live hex display and real-time preview across all keys.
+- **Brightness & Sleep Timer:** Adjust keyboard backlight **Brightness** (`0%` to `100%`) and configure an idle **Keyboard Sleep Timer** (`Hr` / `Min` / `Sec` with Enable/Disable). Boot lighting status is also shown cleanly when unsupported by firmware.
+
+<img src="docs/media/led-keyboard.gif" alt="UXF-Control-Center LED Keyboard Control Preview" width="100%" />
+
+---
+
+### 4. System Center
+
+Open **UXF System Center** from the bottom-left sidebar (`Ctrl+I`) for diagnostics, updates, and system details across five tabs:
+
+- **Overview:** Displays overall system health, uptime, hardware summary bars, service/driver status (`Acer ACPI`, `DKMS Module`, `D-Bus Daemon`, `UXF Update`), and a live session activity log.
+- **Health:** Runs subsystem checks (Hardware Detection, `acer_acpi` backend, DKMS module integrity, D-Bus IPC, systemd units, and UEFI Secure Boot MOK signing key status) with expandable details.
+- **Updates:** Checks installed version parity against official GitHub Releases, displays release notes and update history, and opens release downloads.
+- **System Info:** Lists hardware model, BIOS, UEFI mode, OS, kernel, Wayland desktop, CPU, GPU, and storage layout with a one-click **Copy System Report** button.
+- **About:** Shows app version (`v2.0.2-6`), maintainer details, repository links, and GPL-3.0-or-later license credits.
+
+<img src="docs/media/system-center.gif" alt="UXF-Control-Center System Center Preview" width="100%" />
+
+---
+
+### 5. Flexikey
+
+**Flexikey** (custom key remapping and macro configuration) is planned for a future update. It currently appears in the navigation bar with a clean **Coming Soon** placeholder screen and is not yet enabled in `v2.0.2-6`.
+
+<img src="docs/media/flexikey.png" alt="UXF-Control-Center Flexikey Placeholder" width="100%" />
+
+---
+
+### 6. FlexiCharger
+
+**FlexiCharger** (battery charge limit threshold control) is currently shown as **Coming Soon**. Battery charge thresholds are not yet supported on the tested Acer Aspire 7 A715-79G platform in `v2.0.2-6`.
+
+<img src="docs/media/flexicharger.png" alt="UXF-Control-Center FlexiCharger Placeholder" width="100%" />
+
+---
+
+## Supported Hardware
+
+Different Acer laptop models use different embedded controllers (EC), ACPI methods, and WMI interfaces.
+
+### Tested & Verified
+- **Laptop:** Acer Aspire 7 A715-79G (`AlgAl15g53`, Intel Core 5 210H, NVIDIA RTX 3050 / Intel Arc)
+- **Operating System:** Fedora 45 (`x86_64`, GNOME Wayland)
+- **Verified Features:** `acer_acpi` + `acer_io` fan control (`Auto` / `Max`) and dual fan RPM readout, single-zone RGB keyboard lighting (`Static`, `Breathing`, `Rainbow`, brightness, sleep timer), Power Mode sync (`Performance`, `Balanced`, `Power Saving`), live CPU/GPU telemetry, Preferences & Configuration controls, and System Center diagnostics.
+
+### Other Acer Models & Unrecognized Systems
+- Other Acer gaming laptops may probe `acer_acpi` or `acer_wmi` dynamically, though fan, keyboard, and EC features are **not guaranteed** on untested hardware.
+- If launched on unrecognized or non-Acer hardware, the app safely avoids unsupported low-level EC writes.
 
 ---
 
 ## Installation (Fedora 45 / x86_64)
 
-UXF-Control-Center is packaged as a production-grade RPM package that handles dependency resolution, DKMS driver compilation, udev permissions, and systemd service startup automatically.
+UXF-Control-Center is packaged as an RPM (`uxf-control-center-2.0.2-6.x86_64.rpm`) that sets up the GUI, `acer-control-daemon`, DKMS kernel driver, udev rules, and systemd unit automatically.
 
-### 1. Download the Latest RPM
+### 1. Download the RPM
 Download `uxf-control-center-2.0.2-6.x86_64.rpm` from [GitHub Releases](https://github.com/Urxfather/UXF-Control-Center/releases).
 
-### 2. Install via DNF
-Open a terminal in the folder where the RPM was downloaded and run:
+### 2. Install or Upgrade with DNF
+
+For a fresh installation:
 
 ```bash
 sudo dnf install ./uxf-control-center-2.0.2-6.x86_64.rpm
 ```
 
-DNF will automatically resolve and install external dependencies (`dkms`, `kernel-devel-matched`, `libwebkit2gtk-4.1`, etc.), compile the kernel module for your running kernel, configure device permissions, and start the system daemon.
+To upgrade an existing installation:
+
+```bash
+sudo dnf upgrade ./uxf-control-center-2.0.2-6.x86_64.rpm
+```
+
+> [!NOTE]
+> If UEFI **Secure Boot** is enabled on your laptop and this is your first DKMS install, enroll the DKMS MOK key (`sudo mokutil --import /var/lib/dkms/mok.pub`) when prompted so the signed kernel modules can load on reboot.
 
 ### 3. Launch
-Launch **UXF-Control-Center** from your desktop application launcher or run:
+
+Open **UXF-Control-Center** from your desktop application menu, or run:
 
 ```bash
 uxf-control-center
 ```
 
----
+<details>
+<summary>Building from source & troubleshooting</summary>
 
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│             UXF-Control-Center GUI (Tauri v2 + React 19)   │
-│             (/usr/bin/uxf-control-center)                   │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ D-Bus System Bus
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│             acer-control-daemon (Rust System Daemon)        │
-│             Endpoint: io.github.stanlysilas.AcerControl     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-            ┌──────────────────┴──────────────────┐
-            ▼                                     ▼
-┌──────────────────────────────┐    ┌─────────────────────────┐
-│     acer_acpi / acer_wmi     │    │   acer_keyboard (DKMS)  │
-│  (ACPI EC / Thermal IOCTLs)  │    │   (RGB Lighting Kernel) │
-└──────────────────────────────┘    └─────────────────────────┘
-```
-
----
-
-## Building from Source
-
-### Prerequisites (Fedora)
+#### Build Dependencies (Fedora)
 ```bash
 sudo dnf install \
     gcc gcc-c++ make cmake meson ninja-build \
@@ -140,148 +142,37 @@ sudo dnf install \
     webkit2gtk4.1-devel openssl-devel libappindicator-gtk3-devel
 ```
 
-### Build Steps
+#### Build RPM from Source
+```bash
+git clone https://github.com/Urxfather/UXF-Control-Center.git
+cd UXF-Control-Center
+LIBDIR=/usr/lib64 packaging/build-package.sh rpm
+```
+The output RPM will be created at `dist/uxf-control-center-2.0.2-6.x86_64.rpm`.
 
-1. **Clone the Repository:**
-   ```bash
-   git clone https://github.com/Urxfather/UXF-Control-Center.git
-   cd UXF-Control-Center
-   ```
+#### Basic Troubleshooting
+- **Check daemon status:** `systemctl status acer-control-daemon.service`
+- **Check kernel modules:** `lsmod | grep acer`
+- **Rebuild DKMS after a kernel update:** `sudo dnf install kernel-devel-matched && sudo dkms autoinstall`
 
-2. **Build C Driver & Library (`libacercontrol`):**
-   ```bash
-   meson setup build/meson lib --prefix=/usr --libdir=lib64 --buildtype=release
-   meson compile -C build/meson
-   ```
-
-3. **Build the System Daemon (`acer-control-daemon`):**
-   ```bash
-   cargo build --release --manifest-path daemon/Cargo.toml
-   ```
-
-4. **Build the Modern GUI (`gui-tauri`):**
-   ```bash
-   cd gui-tauri
-   npm install
-   npm run build
-   cargo build --release --manifest-path src-tauri/Cargo.toml
-   cd ..
-   ```
-
-5. **Build RPM Package:**
-   ```bash
-   LIBDIR=/usr/lib64 packaging/build-package.sh rpm
-   ```
-   The built RPM package will be located in `dist/uxf-control-center-2.0.2-6.x86_64.rpm`.
+</details>
 
 ---
 
-## Troubleshooting
+## Contributing
 
-### Daemon Connection Failed (D-Bus)
-Verify that `acer-control-daemon.service` is running:
-```bash
-systemctl status acer-control-daemon.service
-```
-Restart the service if needed:
-```bash
-sudo systemctl restart acer-control-daemon.service
-```
+Contributions, bug reports, and verified hardware diagnostics are welcome:
 
-### Fan Controls Unavailable (`/dev/acer_io` missing)
-Check whether the kernel driver modules are loaded:
-```bash
-lsmod | grep acer
-```
-If modules are missing, load them manually:
-```bash
-sudo modprobe acer_keyboard acer_acpi acer_io
-```
-
-### Missing Kernel Headers
-If your kernel was recently updated without development headers:
-```bash
-sudo dnf install kernel-devel-matched
-sudo dkms autoinstall
-```
-
----
-
-## AI-Assisted Hardware Compatibility — Adapt UXF-Control-Center for Your Laptop
-
-Because different Acer gaming laptops (Aspire 7, Nitro 5, Nitro 16, Predator Helios, Predator Triton) use different embedded controller (EC) registers, ACPI DCHU device nodes, or WMI GUIDs, you can use modern AI assistants (such as ChatGPT, Gemini, or Claude) to help adapt UXF-Control-Center for your hardware.
-
-### Step 1: Collect Your Laptop's Hardware Diagnostics
-Run the following safe, read-only diagnostic commands in your terminal:
-
-```bash
-echo "=== DMI System Info ==="
-cat /sys/class/dmi/id/sys_vendor
-cat /sys/class/dmi/id/product_name
-cat /sys/class/dmi/id/board_name
-
-echo "=== Kernel & OS ==="
-uname -r
-cat /etc/os-release | grep PRETTY_NAME
-
-echo "=== Loaded Acer Modules ==="
-lsmod | grep acer
-
-echo "=== ACPI / EC Information ==="
-ls -d /sys/devices/platform/acer* 2>/dev/null
-ls -d /sys/class/leds/*kbd* 2>/dev/null
-
-echo "=== Character Device Access ==="
-ls -l /dev/acer_io 2>/dev/null
-```
-
-*(Optional elevated check to see EC memory access response)*:
-```bash
-sudo dmesg | grep -iE "acer|wmi|dchu"
-```
-
-### Step 2: Copy the AI Prompt Template
-Copy and paste the template below into your AI coding assistant, attaching your diagnostic output from Step 1:
-
-````markdown
-I am running Linux on an Acer laptop and would like to adapt UXF-Control-Center (https://github.com/Urxfather/UXF-Control-Center) for my specific model.
-
-Here are my hardware diagnostic details:
-<PASTE YOUR DIAGNOSTIC COMMAND OUTPUT HERE>
-
-Please inspect the UXF-Control-Center architecture:
-1. Primary verified reference: Acer Aspire 7 A715-79G (AlgAl15g53) using `acer_acpi` (driver/src/backends/acer/acer_acpi.c) and `acer_io` (driver/src/acer_io/acer_io.c).
-2. Daemon D-Bus interface: `io.github.stanlysilas.AcerControl` (daemon/src/backend.rs, daemon/src/dbus.rs).
-3. Compare my model's ACPI device paths and DMI identifiers with the existing backends.
-4. Identify which features (fan tachometers, fan speed toggles, RGB lighting, thermal diode telemetry) can realistically be supported on my machine.
-5. Provide the exact minimal code diff or driver backend adaptations required, ensuring existing A715-79G support is not broken.
-6. Outline safe, read-only testing steps to verify before building kernel modules.
-````
-
-### Step 3: Contribute Your Findings
-AI-assisted modifications must be tested and reviewed before being merged into the official repository. Open an issue or pull request on [GitHub Issues](https://github.com/Urxfather/UXF-Control-Center/issues) sharing your laptop model, diagnostic logs, and proposed diffs so other Linux users with your hardware can benefit.
-
-> [!WARNING]
-> - AI assistance does not guarantee hardware compatibility.
-> - Never issue unverified low-level EC write commands or blindly flash untested kernel modules.
-> - Always maintain a bootable kernel backup when testing custom DKMS builds.
-
----
-
-## Contributing & Community
-
-Contributions, bug reports, and hardware compatibility reports are welcome!
 - **Bug Reports & Feature Requests:** [GitHub Issues](https://github.com/Urxfather/UXF-Control-Center/issues)
 - **Pull Requests:** [GitHub Pull Requests](https://github.com/Urxfather/UXF-Control-Center/pulls)
 
-Please review existing issues before submitting duplicate hardware reports.
+When reporting hardware behavior on a new Acer laptop model, please include your DMI model details (`/sys/class/dmi/id/product_name` and `board_name`), Fedora/kernel version, and `uxf-control-center` Health diagnostics output.
 
 ---
 
-## License & Attribution
+## License and Acknowledgements
 
-UXF-Control-Center is licensed under the [GNU General Public License v3.0 or later (GPL-3.0-or-later)](./LICENSE).
-
+- **License:** [GNU General Public License v3.0 or later (GPL-3.0-or-later)](./LICENSE)
 - **Project Maintainer:** Urxfather (`UXF⚡`)
-- **Original Upstream Base:** Derived from `acer-control-center` by Stanly Silas and contributors under GPL-3.0-or-later. Original copyright notices and licensing attributions are preserved in respective source headers.
-- **Third-Party Libraries:** Lucide icons ([LUCIDE-LICENSE](file:///home/uxf01/Downloads/acer-control-center-source/gui/resources/icons/LUCIDE-LICENSE)), Tauri, React, and related open-source crates and packages.
+- **Upstream Acknowledgements:** Originally derived from `acer-control-center` by Stanly Silas and contributors under GPL-3.0-or-later.
+- **Third-Party Components:** Uses Tauri, React, Vite, [Lucide Icons](./gui/resources/icons/LUCIDE-LICENSE), Inter, and JetBrains Mono fonts.
