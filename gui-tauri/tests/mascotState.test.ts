@@ -19,7 +19,7 @@ function makeHealthyReport(): SystemHealthReport {
     checked_at_ms: 1796290000000,
     healthy_count: 6,
     total_count: 6,
-    daemon_version: "2.0.2",
+    daemon_version: "3.0.0",
     daemon_pid: 1036,
     acpi_interface: "acer_acpi (/dev/acer_io)",
     subsystems: [
