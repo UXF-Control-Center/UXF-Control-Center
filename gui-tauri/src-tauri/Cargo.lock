@@ -4212,7 +4212,7 @@ dependencies = [
 
 [[package]]
 name = "uxf-control-center-tauri"
-version = "2.0.2"
+version = "3.0.0"
 dependencies = [
  "libc",
  "serde",

@@ -163,9 +163,10 @@ mod tests {
             result.current_version, "1.0.0",
             "check_app_update must never report 1.0.0 as current version"
         );
+        let parsed = ParsedVersion::parse(&result.current_version);
         assert!(
-            result.current_version.contains("2.0.2"),
-            "Resolved current_version must contain 2.0.2, got: {}",
+            parsed.numbers.len() >= 3 && parsed.numbers[0] >= 2,
+            "Resolved current_version must parse as a valid 2.x/3.x release, got: {}",
             result.current_version
         );
     }
@@ -174,9 +175,11 @@ mod tests {
     fn test_detect_installed_version_is_valid() {
         let ver = detect_installed_version();
         assert!(!ver.is_empty(), "Installed version string must not be empty");
+        assert_ne!(ver, "1.0.0", "Installed version must not fall back to 1.0.0");
+        let parsed = ParsedVersion::parse(&ver);
         assert!(
-            ver.contains("2.0.2"),
-            "Installed version should report version 2.0.2, got: {ver}"
+            parsed.numbers.len() >= 3 && parsed.numbers[0] >= 2,
+            "Installed version should report a valid 2.x/3.x version, got: {ver}"
         );
     }
 

@@ -9,8 +9,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "--> Checking version synchronization across UXF-Control-Center..."
 
-EXPECTED_BASE_VERSION="2.0.2"
-EXPECTED_RELEASE="6"
+EXPECTED_BASE_VERSION="3.0.0"
+EXPECTED_RELEASE="1"
 EXPECTED_FULL_VERSION="${EXPECTED_BASE_VERSION}-${EXPECTED_RELEASE}"
 
 ERRORS=0
@@ -73,6 +73,35 @@ if ! grep -q "unwrap_or(\"${EXPECTED_FULL_VERSION}\")" "$ROOT_DIR/gui-tauri/src-
     ERRORS=$((ERRORS + 1))
 else
     echo "  [OK] gui-tauri/src-tauri/src/health.rs fallback: $EXPECTED_FULL_VERSION"
+fi
+
+# 8. daemon/Cargo.toml
+DAEMON_VER=$(grep -E '^\s*version\s*=' "$ROOT_DIR/daemon/Cargo.toml" | head -n 1 | awk -F '"' '{print $2}')
+if [ "$DAEMON_VER" != "$EXPECTED_BASE_VERSION" ]; then
+    echo "ERROR: daemon/Cargo.toml version is '$DAEMON_VER', expected '$EXPECTED_BASE_VERSION'" >&2
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  [OK] daemon/Cargo.toml version: $DAEMON_VER"
+fi
+
+# 9. uxf-control-center.spec
+SPEC_VER=$(grep -E '^Version:\s*' "$ROOT_DIR/uxf-control-center.spec" | awk '{print $2}')
+SPEC_REL=$(grep -E '^Release:\s*' "$ROOT_DIR/uxf-control-center.spec" | awk '{print $2}' | sed 's/%{?dist}//')
+if [ "$SPEC_VER" != "$EXPECTED_BASE_VERSION" ] || [ "$SPEC_REL" != "$EXPECTED_RELEASE" ]; then
+    echo "ERROR: uxf-control-center.spec has ${SPEC_VER}-${SPEC_REL}, expected ${EXPECTED_FULL_VERSION}" >&2
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  [OK] uxf-control-center.spec version: ${SPEC_VER}-${SPEC_REL}"
+fi
+
+# 10. .copr/Makefile
+COPR_VER=$(grep -E '^PKG_VER\s*:=' "$ROOT_DIR/.copr/Makefile" | awk -F ':=' '{print $2}' | tr -d ' ')
+COPR_REL=$(grep -E '^PKG_REL\s*:=' "$ROOT_DIR/.copr/Makefile" | awk -F ':=' '{print $2}' | tr -d ' ')
+if [ "$COPR_VER" != "$EXPECTED_BASE_VERSION" ] || [ "$COPR_REL" != "$EXPECTED_RELEASE" ]; then
+    echo "ERROR: .copr/Makefile has ${COPR_VER}-${COPR_REL}, expected ${EXPECTED_FULL_VERSION}" >&2
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  [OK] .copr/Makefile version: ${COPR_VER}-${COPR_REL}"
 fi
 
 if [ $ERRORS -gt 0 ]; then
