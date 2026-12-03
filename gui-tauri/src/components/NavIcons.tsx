@@ -22,6 +22,25 @@ export function MenuIcon({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+/** Angular 8-tooth octagonal gaming gear icon matching sidebar stroke aesthetics */
+export function SettingsGearIcon({ className = "h-[18px] w-[18px]" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      className={className}
+      aria-hidden="true"
+    >
+      <polygon points="10.37,5.19 10.56,2.36 13.44,2.36 13.63,5.19 15.66,6.03 17.8,4.16 19.84,6.2 17.97,8.34 18.81,10.37 21.64,10.56 21.64,13.44 18.81,13.63 17.97,15.66 19.84,17.8 17.8,19.84 15.66,17.97 13.63,18.81 13.44,21.64 10.56,21.64 10.37,18.81 8.34,17.97 6.2,19.84 4.16,17.8 6.03,15.66 5.19,13.63 2.36,13.44 2.36,10.56 5.19,10.37 6.03,8.34 4.16,6.2 6.2,4.16 8.34,6.03" />
+      <polygon points="13.24,9.0 15.0,10.76 15.0,13.24 13.24,15.0 10.76,15.0 9.0,13.24 9.0,10.76 10.76,9.0" />
+    </svg>
+  );
+}
+
 export function InfoIcon({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg

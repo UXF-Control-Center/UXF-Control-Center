@@ -5,10 +5,17 @@ function easeOutCubic(t: number): number {
   return 1 - inv * inv * inv;
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /**
- * Smoothly interpolates numeric telemetry values using requestAnimationFrame (~750 ms)
- * so gauge needles, arcs, and digits step organically rather than snapping.
- * Snaps immediately on the first valid sample (null -> number) and falls back cleanly in SSR.
+ * Smoothly interpolates numeric telemetry values using unthrottled requestAnimationFrame
+ * so gauge needles, arcs, and digits adapt cleanly to high-refresh-rate (e.g. 144Hz) displays.
+ * Respects `prefers-reduced-motion` and snaps immediately on the first valid sample.
  */
 export function useAnimatedNumber(
   target: number | null,
@@ -40,7 +47,12 @@ export function useAnimatedNumber(
     }
 
     const from = currentRef.current;
-    if (from === null || !Number.isFinite(from) || Math.abs(target - from) < 0.01) {
+    if (
+      prefersReducedMotion() ||
+      from === null ||
+      !Number.isFinite(from) ||
+      Math.abs(target - from) < 0.01
+    ) {
       currentRef.current = target;
       setDisplay(target);
       return;
@@ -49,6 +61,13 @@ export function useAnimatedNumber(
     const startTime = performance.now();
 
     const tick = (now: number) => {
+      if (prefersReducedMotion()) {
+        currentRef.current = target;
+        setDisplay(target);
+        rafRef.current = null;
+        return;
+      }
+
       const progress = Math.min(1, Math.max(0, (now - startTime) / durationMs));
       const eased = easeOutCubic(progress);
       const next = from + (target - from) * eased;

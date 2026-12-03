@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { useMascot } from "../context/MascotContext";
+import { useToast } from "../context/ToastContext";
 import type { PowerProfileId, PowerProfileState } from "../types/system";
 
 const POWER_PROFILE_CHANGED_EVENT = "power-profile-changed";
 
 export function usePowerProfiles() {
+  const { triggerHop, triggerTransientError } = useMascot();
+  const { showToast } = useToast();
   const [powerProfile, setPowerProfile] = useState<PowerProfileState | null>(null);
   const [powerPending, setPowerPending] = useState(false);
   const [powerError, setPowerError] = useState<string | null>(null);
@@ -93,9 +97,27 @@ export function usePowerProfiles() {
           profile,
         });
         setPowerProfile(confirmed);
+        triggerHop();
+        const modeName =
+          profile === "performance"
+            ? "Performance mode"
+            : profile === "balanced"
+              ? "Balanced mode"
+              : "Power Saving";
+        showToast({
+          tone: "lime",
+          kaomoji: profile === "performance" ? "(≧▽≦)" : "(｀・ω・´)",
+          message: `${modeName} lag gaya!`,
+        });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         showTransientError(msg);
+        triggerTransientError();
+        showToast({
+          tone: "red",
+          kaomoji: "(╥﹏╥)",
+          message: "Power mode change nahi hua",
+        });
         try {
           const current = await invoke<PowerProfileState>("get_power_profile_state");
           setPowerProfile(current);
@@ -106,7 +128,7 @@ export function usePowerProfiles() {
         setPowerPending(false);
       }
     },
-    [showTransientError]
+    [showToast, showTransientError, triggerHop, triggerTransientError]
   );
 
   return {

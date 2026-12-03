@@ -7,8 +7,16 @@ import {
 } from "../src/utils/dashboardIndicators.ts";
 import { buildKeyboardCssVars } from "../src/utils/keyboardAnimation.ts";
 import {
+  ACCENT_STORAGE_KEY,
+  ACCENT_THEMES,
+  SHOW_SPLASH_STORAGE_KEY,
+  SYSTEM_HEADER_COLLAPSED_KEY,
   THEME_STORAGE_KEY,
+  parseStoredAccent,
   parseStoredTheme,
+  readInitialAccent,
+  readInitialShowSplash,
+  readInitialSystemHeaderCollapsed,
   readInitialTheme,
 } from "../src/utils/themeStorage.ts";
 
@@ -125,4 +133,46 @@ test("buildKeyboardCssVars adapts keycaps and wheel surfaces for Dark AMOLED and
   const lightOff = buildKeyboardCssVars(offFrame, "light");
   assert.equal(lightOff["--uxf-kbd-text"], "#475569");
   assert.equal(lightOff["--uxf-ray-color"], "#cbd5e1");
+});
+
+test("accent theme, splash, and system header collapse storage helpers parse and default safely", () => {
+  assert.equal(ACCENT_THEMES.length, 4);
+  assert.deepEqual(
+    ACCENT_THEMES.map((t) => [t.id, t.hexDark, t.hexLightText]),
+    [
+      ["lime", "#9BF000", "#5E9A00"],
+      ["pink", "#FF4F9A", "#D6246E"],
+      ["synthwave", "#B967FF", "#7B3FE4"],
+      ["cyan", "#4DD8FF", "#0A8CB5"],
+    ]
+  );
+
+  assert.equal(parseStoredAccent("PINK"), "pink");
+  assert.equal(parseStoredAccent("synthwave"), "synthwave");
+  assert.equal(parseStoredAccent("cyan"), "cyan");
+  assert.equal(parseStoredAccent("unknown"), null);
+
+  assert.equal(
+    readInitialAccent({
+      getItem: (k) => (k === ACCENT_STORAGE_KEY ? "synthwave" : null),
+    }),
+    "synthwave"
+  );
+  assert.equal(readInitialAccent({ getItem: () => "invalid" }), "lime");
+
+  assert.equal(readInitialShowSplash({ getItem: () => null }), true);
+  assert.equal(
+    readInitialShowSplash({
+      getItem: (k) => (k === SHOW_SPLASH_STORAGE_KEY ? "false" : null),
+    }),
+    false
+  );
+
+  assert.equal(readInitialSystemHeaderCollapsed({ getItem: () => null }), false);
+  assert.equal(
+    readInitialSystemHeaderCollapsed({
+      getItem: (k) => (k === SYSTEM_HEADER_COLLAPSED_KEY ? "true" : null),
+    }),
+    true
+  );
 });

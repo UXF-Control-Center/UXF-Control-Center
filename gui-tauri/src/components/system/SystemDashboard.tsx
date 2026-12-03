@@ -20,6 +20,10 @@ import {
   STORAGE_HIGH_THRESHOLD_PCT,
   updateThresholdWarningState,
 } from "../../utils/dashboardIndicators";
+import {
+  readInitialSystemHeaderCollapsed,
+  SYSTEM_HEADER_COLLAPSED_KEY,
+} from "../../utils/themeStorage";
 import type { DesktopControlsState } from "../../types/system";
 import { CpuTachometer } from "./CpuTachometer";
 import { MiniRadialGauge } from "./MiniRadialGauge";
@@ -36,6 +40,8 @@ import {
   VolumeIcon,
 } from "./PreferenceIcons";
 import { ConfigSliderRow, SegmentedBar } from "./SegmentedBar";
+import { Panel, PixelLoader } from "../ui";
+import { UxfMascot } from "../UxfMascot";
 
 const PREFERENCE_TILES = [
   { id: "super-lock", fallbackLabel: "Super Lock" },
@@ -101,13 +107,6 @@ function useThresholdWarning(
   return nextWarning;
 }
 
-function formatScheduleHour(hour: number) {
-  const totalMinutes = Math.max(0, Math.round((hour % 24) * 60));
-  const hh = Math.floor(totalMinutes / 60) % 24;
-  const mm = totalMinutes % 60;
-  return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-}
-
 function describeBlueLightControl(
   blueLight: DesktopControlsState["blueLight"] | undefined,
   liveLevel: number
@@ -141,26 +140,9 @@ function describeBlueLightControl(
             ? `Scheduled · ${kelvin}K`
             : `${kelvin}K`;
 
-  const scheduleDesc = blueLight?.scheduleAutomatic
-    ? "sunset-to-sunrise schedule"
-    : blueLight && blueLight.scheduleFrom !== blueLight.scheduleTo
-      ? `schedule (${formatScheduleHour(blueLight.scheduleFrom)}–${formatScheduleHour(blueLight.scheduleTo)})`
-      : "schedule";
-
-  const tooltip = !available
-    ? (blueLight?.error ?? "GNOME Night Light unavailable")
-    : isDisabledState
-      ? `Blue Light Filter is OFF (neutral colour temperature); move slider above 0 to activate Night Light (preserves your GNOME ${scheduleDesc})`
-      : isActive
-        ? `GNOME Night Light active at ${kelvin}K (move slider to 0 to turn OFF)`
-        : blueLight?.statusReason === "paused_until_tomorrow"
-          ? `GNOME Night Light is paused until tomorrow; move slider to resume at ${kelvin}K`
-          : `GNOME Night Light enabled at ${kelvin}K; currently outside your GNOME ${scheduleDesc} window (saved for automatic activation)`;
-
   return {
     available,
     valueText,
-    tooltip,
     percent: available ? (isDisabledState ? 0 : (liveLevel / 10) * 100) : 0,
     trackVariant: (isActive ? "active" : "standby") as "active" | "standby",
   };
@@ -178,33 +160,38 @@ function DashboardCard({
   children: ReactNode;
 }) {
   return (
-    <div
-      style={{ boxShadow: "var(--uxf-card-shadow)" }}
-      className={`relative rounded-none border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] px-2.5 py-2 ${className}`}
-    >
-      {/* Subtle L-shaped top-left and bottom-right corner accents matching reference */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-px -left-px h-2 w-2 border-t-[1.5px] border-l-[1.5px] border-[var(--uxf-border-corner)]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-px -bottom-px h-2 w-2 border-r-[1.5px] border-b-[1.5px] border-[var(--uxf-border-corner)]"
-      />
-      <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-[var(--uxf-border-divider)] pb-1">
-        <span className="text-[15px] font-medium text-[var(--uxf-text-primary)]">
+    <Panel className={`min-h-0 px-4 py-2 2xl:px-5 2xl:py-3.5 ${className}`}>
+      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--uxf-border-divider)] pb-1 2xl:mb-3 2xl:pb-2">
+        <span className="text-[15px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[16px] 2xl:text-[18px]">
           {title}
         </span>
         {headerRight}
       </div>
       {children}
-    </div>
+    </Panel>
   );
 }
 
 export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
   const { theme: uiTheme } = useTheme();
-  const isLight = uiTheme === "light";
+  const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(() =>
+    readInitialSystemHeaderCollapsed()
+  );
+
+  const toggleHeaderCollapsed = () => {
+    setHeaderCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(
+          SYSTEM_HEADER_COLLAPSED_KEY,
+          next ? "true" : "false"
+        );
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const {
     identity,
@@ -262,10 +249,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
     telemetry?.ready && telemetry.memory.ramTotalMb > 0
       ? `${Math.round(telemetry.memory.ramUsedMb / 1024)}/${Math.round(telemetry.memory.ramTotalMb / 1024)}GB`
       : "Unavailable";
-  const ramDetail =
-    telemetry?.ready && telemetry.memory.ramTotalMb > 0
-      ? `Memory: ${(telemetry.memory.ramUsedMb / 1024).toFixed(1)} / ${(telemetry.memory.ramTotalMb / 1024).toFixed(1)} GiB (${Math.round(telemetry.memory.ramPercent)}%)${memoryWarning ? " — High memory usage" : ""}`
-      : "Memory telemetry unavailable";
 
   const diskPercent =
     telemetry?.ready && telemetry.memory.diskTotalGb > 0
@@ -280,10 +263,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
     telemetry?.ready && telemetry.memory.diskTotalGb > 0
       ? `${telemetry.memory.diskUsedGb}/${telemetry.memory.diskTotalGb}GB`
       : "Unavailable";
-  const diskDetail =
-    telemetry?.ready && telemetry.memory.diskTotalGb > 0
-      ? `Root storage: ${telemetry.memory.diskUsedGb} / ${telemetry.memory.diskTotalGb} GiB (${Math.round(telemetry.memory.diskPercent)}%)${storageWarning ? " — High storage capacity used" : ""}`
-      : "Storage telemetry unavailable";
 
   const cpuFanWarning = useThresholdWarning(
     cpuFanRpm,
@@ -311,10 +290,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
         const maxClk = gpu.maxClockMhz > 0 ? gpu.maxClockMhz : 2100;
         gpuHeaderBadge =
           gpu.vramTotalMb > 0 ? (
-            <span
-              className="text-[10px] text-[var(--uxf-text-dim)] tabular-nums"
-              title={`VRAM: ${gpu.vramUsedMb} / ${gpu.vramTotalMb} MB`}
-            >
+            <span className="font-mono text-[10.5px] text-[var(--uxf-text-muted)] tabular-nums">
               {gpu.vramUsedMb}/{gpu.vramTotalMb} MB
             </span>
           ) : null;
@@ -338,7 +314,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
       case "partial":
         gpuHeaderBadge = (
           <span
-            className="text-[10px] text-[var(--uxf-text-dim)]"
+            className="font-mono text-[10.5px] text-[var(--uxf-text-dim)]"
             title={gpu.reason}
           >
             Temp Only
@@ -351,7 +327,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
       case "sleeping":
         gpuHeaderBadge = (
           <span
-            className="text-[10px] text-[var(--uxf-text-dim)]"
+            className="font-mono text-[10.5px] text-[var(--uxf-text-dim)]"
             title="dGPU runtime suspended to conserve power; polling paused"
           >
             Sleeping
@@ -363,7 +339,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
         break;
       case "unavailable":
         gpuHeaderBadge = (
-          <span className="text-[10px] text-[var(--uxf-text-dim)]" title={gpu.reason}>
+          <span className="font-mono text-[10.5px] text-[var(--uxf-text-dim)]" title={gpu.reason}>
             Unavailable
           </span>
         );
@@ -375,75 +351,131 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
   }
 
   return (
-    <div className="flex min-h-full flex-col justify-between gap-2.5 bg-[var(--uxf-bg-app)] px-3.5 py-2.5 select-none lg:px-4">
+    <div className="uxf-theme-surface flex h-full min-h-0 flex-col justify-between overflow-hidden bg-[var(--uxf-bg-app)] px-4 py-2.5 select-none lg:px-6 lg:py-3 2xl:px-9 2xl:py-4">
       {/* 3-Column Reference Workspace */}
-      <div className="grid flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[1.48fr_1.12fr_0.90fr]">
-        {/* LEFT COLUMN: Open Hero Column (System Header + Profiles + CPU Dial + Fan Modes) */}
-        <section className="flex flex-col justify-between bg-[var(--uxf-bg-app)]">
-          {/* Header Row: "System" + Live Hardware Specs */}
-          <div>
-            <div className="flex flex-wrap items-start gap-x-5 gap-y-1">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[18px] font-normal tracking-wide text-[var(--uxf-text-primary)]">
-                  System
-                </h2>
+      <div className="mx-auto grid min-h-0 w-full max-w-[1680px] flex-1 grid-cols-1 gap-3.5 lg:grid-cols-[1.34fr_1.22fr_0.94fr] 2xl:gap-6">
+        {/* LEFT COLUMN: Open Hero Column (Collapsible System Header + Profiles + CPU Dial + Fan Modes) */}
+        <section className="flex min-h-0 flex-col justify-between overflow-hidden bg-[var(--uxf-bg-app)]">
+          {/* Header Row + Collapsible Container + Chevron Handle + Power Pills */}
+          <div className="shrink-0">
+            <div
+              id="uxf-system-info-header"
+              aria-hidden={headerCollapsed}
+              className={`grid transition-[grid-template-rows,opacity,transform] duration-[180ms] ease-[var(--uxf-ease-out)] ${
+                headerCollapsed
+                  ? "pointer-events-none grid-rows-[0fr] -translate-y-2 opacity-0"
+                  : "grid-rows-[1fr] translate-y-0 opacity-100"
+              }`}
+            >
+              <div className="min-h-0 overflow-hidden pb-2">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                  <div className="flex items-center gap-3">
+                    <UxfMascot size={54} />
+                    <h2 className="text-[21px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[24px]">
+                      System
+                    </h2>
 
-                {!isLiveConnected && !backendError && (
-                  <span className="rounded border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-subtle)] px-1.5 py-[1px] font-mono text-[9px] tracking-wider text-[var(--uxf-text-dim)] uppercase">
-                    Connecting...
-                  </span>
-                )}
+                    {!isLiveConnected && !backendError && (
+                      <span className="inline-flex items-center gap-2 rounded-none border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] px-2 py-0.5 font-mono text-[10px] tracking-wider text-[var(--uxf-text-dim)] uppercase">
+                        <PixelLoader variant="blink" color="accent" label="Connecting" />
+                        <span>Connecting...</span>
+                      </span>
+                    )}
 
-                {(backendError || (isLiveConnected && !fanStatus.daemonConnected)) && (
-                  <span
-                    title={
-                      backendError ??
-                      fanStatus.error ??
-                      "acer-control-daemon.service unreachable"
-                    }
-                    className="rounded border border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] px-1.5 py-[1px] font-mono text-[9px] tracking-wider text-[var(--uxf-accent-warn-text)] uppercase"
-                  >
-                    {backendError ? "Backend Offline" : "Daemon Offline"}
-                  </span>
-                )}
-              </div>
+                    {(backendError || (isLiveConnected && !fanStatus.daemonConnected)) && (
+                      <span
+                        title={
+                          backendError ??
+                          fanStatus.error ??
+                          "acer-control-daemon.service unreachable"
+                        }
+                        className={`inline-flex items-center gap-2 rounded-none border px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase ${
+                          backendError
+                            ? "border-[var(--uxf-badge-fail-border)] bg-[var(--uxf-badge-fail-bg)] text-[var(--uxf-accent-red)]"
+                            : "border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] text-[var(--uxf-accent-amber)]"
+                        }`}
+                      >
+                        <PixelLoader variant="blink" color="red" label="Backend offline" />
+                        <span>{backendError ? "Backend Offline" : "Daemon Offline"}</span>
+                      </span>
+                    )}
+                  </div>
 
-              <div className="space-y-0.5 pt-0.5 text-[11px] leading-tight text-[var(--uxf-text-secondary)]">
-                <div>{identity?.cpuModel ?? "Detecting CPU..."}</div>
-                <div className="text-[var(--uxf-text-muted)]">
-                  {identity?.gpuModel ?? "Detecting GPU..."}
+                  <div className="space-y-0.5 pt-0.5 font-mono text-[12px] leading-snug text-[var(--uxf-text-secondary)] xl:text-[13px]">
+                    <div>{identity?.cpuModel ?? "Detecting CPU..."}</div>
+                    <div className="text-[var(--uxf-text-muted)]">
+                      {identity?.gpuModel ?? "Detecting GPU..."}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Subtle top hairline with centered accent down-chevron reflecting active power mode */}
-            <div className="relative mt-2 flex items-center">
+            {/* Hairline divider with interactive chevron handle (Hide / Show system info) */}
+            <div className="relative flex items-center">
+              <div className="h-[1px] flex-1 bg-[var(--uxf-border-divider)]" />
               <div
-                className={`h-[1px] flex-1 bg-gradient-to-r transition-colors duration-200 ${powerVisual.hairlineClass}`}
+                className={`h-[1px] w-20 transition-colors duration-[var(--uxf-dur-panel)] ${
+                  powerVisual.accent === "amber"
+                    ? "bg-[var(--uxf-accent-amber)]"
+                    : powerVisual.accent === "blue"
+                      ? "bg-[var(--uxf-accent-cyan)]"
+                      : powerVisual.accent === "light-green"
+                        ? "bg-[var(--accent)]"
+                        : "bg-[var(--uxf-border-strong)]"
+                }`}
               />
-              <svg
-                viewBox="0 0 16 8"
-                className={`mx-1 h-2 w-4 shrink-0 transition-colors duration-200 ${powerVisual.chevronClass}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
+              <button
+                type="button"
+                data-testid="system-header-toggle"
+                onClick={toggleHeaderCollapsed}
+                aria-expanded={!headerCollapsed}
+                aria-controls="uxf-system-info-header"
+                aria-label={headerCollapsed ? "Show system info" : "Hide system info"}
+                className="group relative mx-1 flex h-6 w-10 shrink-0 cursor-pointer items-center justify-center rounded-none hover:bg-[var(--uxf-bg-hover)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
               >
-                <path
-                  d="M2 1.5L8 6.5L14 1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+                <svg
+                  viewBox="0 0 16 8"
+                  className={`h-2.5 w-4.5 shrink-0 transition-[transform,color] duration-[180ms] ease-[var(--uxf-ease-out)] ${
+                    headerCollapsed ? "rotate-180" : "rotate-0"
+                  } ${powerVisual.chevronClass}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 1.5L8 6.5L14 1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+
+                <span
+                  role="tooltip"
+                  className="uxf-tooltip pointer-events-none absolute top-full left-1/2 z-40 mt-1.5 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  {headerCollapsed ? "Show system info" : "Hide system info"}
+                </span>
+              </button>
               <div
-                className={`h-[1px] flex-1 bg-gradient-to-r transition-colors duration-200 ${powerVisual.hairlineClass}`}
+                className={`h-[1px] w-20 transition-colors duration-[var(--uxf-dur-panel)] ${
+                  powerVisual.accent === "amber"
+                    ? "bg-[var(--uxf-accent-amber)]"
+                    : powerVisual.accent === "blue"
+                      ? "bg-[var(--uxf-accent-cyan)]"
+                      : powerVisual.accent === "light-green"
+                        ? "bg-[var(--accent)]"
+                        : "bg-[var(--uxf-border-strong)]"
+                }`}
               />
+              <div className="h-[1px] flex-1 bg-[var(--uxf-border-divider)]" />
             </div>
 
             {/* System Power Mode Pills */}
-            <div className="mt-2.5 flex flex-col items-center">
+            <div className="mt-2.5 flex flex-col items-center xl:mt-3">
               <div
-                className="flex items-center gap-3 text-[11.5px] sm:gap-4"
+                className="flex items-center gap-4 sm:gap-5 xl:gap-6"
                 role="group"
                 aria-label="System Power Mode"
               >
@@ -455,17 +487,15 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                     opt.id === "performance" && Boolean(powerVisual.degradedReasonLabel);
                   const isClickable = available && supported && !powerPending;
 
-                  const tooltip = !powerProfile
-                    ? "Connecting to system power-profile service..."
+                  const degradedOrUnavailReason = !powerProfile
+                    ? undefined
                     : !available
-                      ? (powerProfile.error ?? "System power-profile service unavailable")
+                      ? (powerProfile.error ?? undefined)
                       : !supported
                         ? `${opt.label} power mode is not supported on this system`
                         : isDegradedPerf
                           ? `Performance mode degraded: ${powerVisual.degradedReasonLabel}`
-                          : isActiveOption && powerVisual.holdSummary
-                            ? `${opt.label} active (${powerVisual.holdSummary})`
-                            : `Switch system power profile to ${opt.label} (GNOME synced)`;
+                          : undefined;
 
                   return (
                     <button
@@ -475,7 +505,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                       tabIndex={available && supported ? 0 : -1}
                       aria-disabled={!available || !supported}
                       aria-pressed={isActiveOption}
-                      title={tooltip}
+                      title={degradedOrUnavailReason}
                       onClick={() => void selectPowerProfile(opt.id)}
                       className={`${getPowerPillClassName({
                         id: opt.id,
@@ -486,10 +516,29 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                         uiTheme,
                       })} ${powerPending && available && supported ? "opacity-75" : ""}`}
                     >
-                      <span className="inline-block skew-x-12">{opt.label}</span>
+                      <span className="inline-flex skew-x-12 items-center gap-2">
+                        {opt.id === "performance" && isActiveOption && (
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              backgroundImage:
+                                "repeating-linear-gradient(135deg, #FFA51F 0 4px, #000000 4px 8px)",
+                            }}
+                            className="inline-block h-[20px] w-[20px] shrink-0 border border-black/35"
+                          />
+                        )}
+                        <span>{opt.label}</span>
+                      </span>
                     </button>
                   );
                 })}
+                {powerPending && (
+                  <PixelLoader
+                    variant="chase"
+                    color="amber"
+                    label="Applying power mode"
+                  />
+                )}
               </div>
 
               <div className="mt-1 min-h-[14px] text-center text-[10px]">
@@ -520,7 +569,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
 
           {/* Centerpiece CPU Hero Speedometer Dial with mode-synchronized ambient glow */}
           <div
-            className="flex min-h-0 w-full flex-1 items-center justify-center py-0.5 transition-all duration-300"
+            className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5 transition-all duration-300"
             style={{
               background: meterTheme.ambientBackground,
             }}
@@ -533,12 +582,13 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
               }
               tempC={telemetry?.ready ? telemetry.cpu.tempC : null}
               accent={powerVisual.accent}
+              expandedSpace={headerCollapsed}
             />
           </div>
 
           {/* Bottom Fan Mode Selector Bar */}
-          <div className="flex flex-col items-center pt-1 pb-0.5">
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+          <div className="flex shrink-0 flex-col items-center pt-1 pb-0.5">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
               {FAN_MODES.map((mode) => {
                 if (!mode.supported) {
                   return (
@@ -548,8 +598,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                       disabled
                       tabIndex={-1}
                       aria-disabled="true"
-                      title={`${mode.label} Fan Mode — Not supported by backend`}
-                      className="pointer-events-none cursor-not-allowed px-3.5 py-0.5 text-[12px] text-[var(--uxf-text-dim)] opacity-55"
+                      className="pointer-events-none cursor-not-allowed px-4 py-1 text-[13px] text-[var(--uxf-text-dim)] opacity-55 xl:px-5 xl:py-1.5 xl:text-[14px]"
                     >
                       {mode.label}
                     </button>
@@ -567,11 +616,9 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                     disabled={!isInteractive}
                     aria-pressed={isSelected}
                     title={
-                      fanStatus.daemonConnected
-                        ? mode.id === "max"
-                          ? "Set cooling fans to Maximum speed (D-Bus)"
-                          : "Set cooling fans to Dynamic Auto mode (D-Bus)"
-                        : (fanStatus.error ?? "Fan daemon unreachable")
+                      !fanStatus.daemonConnected
+                        ? (fanStatus.error ?? "Fan daemon unreachable")
+                        : undefined
                     }
                     onClick={() => void selectFanMode(mode.id)}
                     style={
@@ -587,14 +634,12 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                             }
                           : undefined
                     }
-                    className={`-skew-x-12 px-3.5 py-0.5 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
+                    className={`-skew-x-12 rounded-none px-4 py-1 text-[13px] font-medium transition-[background-color,color,transform,opacity] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] xl:px-5 xl:py-1.5 xl:text-[14px] ${
                       !fanStatus.daemonConnected
                         ? "cursor-not-allowed text-[var(--uxf-text-dim)] opacity-45"
                         : isSelected
                           ? ""
-                          : isLight
-                            ? "cursor-pointer hover:bg-[#e0f2fe]"
-                            : "cursor-pointer hover:bg-[#00d8ff]/10"
+                          : "cursor-pointer hover:bg-[var(--uxf-bg-hover)]"
                     } ${fanPending ? "opacity-75" : ""}`}
                   >
                     <span className="inline-block skew-x-12">
@@ -605,7 +650,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
               })}
             </div>
 
-            <div className="mt-1 min-h-[14px] text-center text-[10px]">
+            <div className="mt-1 min-h-[16px] text-center text-[11px]">
               {fanPending ? (
                 <span className="text-[var(--uxf-accent-sky)]">
                   Applying fan mode...
@@ -614,7 +659,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                 <span
                   className={
                     fanFeedback.ok
-                      ? "text-[var(--uxf-accent-lime)]"
+                      ? "text-[var(--accent-text)]"
                       : "text-[var(--uxf-accent-warn-text)]"
                   }
                 >
@@ -630,21 +675,19 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
         </section>
 
         {/* MIDDLE COLUMN: Memory & Storage, Fan Speed, Preferences */}
-        <section className="flex flex-col gap-2.5">
-          <DashboardCard title="Memory & Storage">
-            <div className="grid grid-cols-2 gap-1.5 py-0.5">
+        <section className="flex min-h-0 flex-col gap-2.5 2xl:gap-4">
+          <DashboardCard title="Memory & Storage" className="shrink-0">
+            <div className="grid grid-cols-2 gap-3 py-0.5 xl:gap-4">
               <MiniRadialGauge
                 percent={ramPercent}
                 title="Memory"
                 subtitle={ramSubtitle}
-                detailTitle={ramDetail}
                 warning={memoryWarning}
               />
               <MiniRadialGauge
                 percent={diskPercent}
                 title="Storage"
                 subtitle={diskSubtitle}
-                detailTitle={diskDetail}
                 warning={storageWarning}
               />
             </div>
@@ -652,10 +695,11 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
 
           <DashboardCard
             title="Fan Speed"
+            className="shrink-0"
             headerRight={
               telemetry?.fans.error && cpuFanRpm === null && gpuFanRpm === null ? (
                 <span
-                  className="text-[10px] text-[var(--uxf-accent-warn-text)]"
+                  className="font-mono text-[11px] text-[var(--uxf-accent-warn-text)]"
                   title={telemetry.fans.error}
                 >
                   Unavailable
@@ -663,7 +707,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
               ) : undefined
             }
           >
-            <div className="grid grid-cols-2 gap-1.5 py-0.5">
+            <div className="grid grid-cols-2 gap-3 py-0.5 xl:gap-4">
               <MiniRadialGauge
                 percent={cpuFanEval.percent}
                 title="CPU Fan"
@@ -674,11 +718,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                     : undefined
                 }
                 warning={cpuFanEval.highActivity}
-                detailTitle={
-                  cpuFanEval.available
-                    ? `CPU Fan: ${cpuFanRpm} RPM${cpuFanEval.highActivity ? ` (High fan activity — ≥80% of ${HARDWARE_FAN_MAX_RPM} RPM scale)` : ""}`
-                    : (telemetry?.fans.error ?? "CPU fan sensor unavailable")
-                }
               />
               <MiniRadialGauge
                 percent={gpuFanEval.percent}
@@ -690,30 +729,25 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                     : undefined
                 }
                 warning={gpuFanEval.highActivity}
-                detailTitle={
-                  gpuFanEval.available
-                    ? `GPU Fan: ${gpuFanRpm} RPM${gpuFanEval.highActivity ? ` (High fan activity — ≥80% of ${HARDWARE_FAN_MAX_RPM} RPM scale)` : ""}`
-                    : (telemetry?.fans.error ?? "GPU fan sensor unavailable")
-                }
               />
             </div>
           </DashboardCard>
 
           <DashboardCard
             title="Preferences"
-            className="flex flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
             headerRight={
               preferencesError ? (
                 <span
                   title={preferencesError}
-                  className="text-[10px] text-[var(--uxf-accent-warn-text)]"
+                  className="font-mono text-[10px] text-[var(--uxf-accent-warn-text)]"
                 >
                   Sync issue
                 </span>
               ) : undefined
             }
           >
-            <div className="grid flex-1 grid-cols-3 gap-x-2 gap-y-2 place-items-center py-0.5">
+            <div className="grid min-h-0 flex-1 grid-cols-3 place-items-center gap-x-2 gap-y-1 py-0.5 2xl:gap-x-3 2xl:gap-y-2.5">
               {PREFERENCE_TILES.map((tile) => {
                 const state = preferences?.items.find((i) => i.id === tile.id);
                 const label = state?.label ?? tile.fallbackLabel;
@@ -722,13 +756,10 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                 const isPending = Boolean(prefPendingIds[tile.id]);
 
                 if (!supported) {
-                  const unavailableTooltip =
-                    state?.reason ??
-                    `${label} — Checking system support or unsupported on this hardware`;
                   return (
                     <div
                       key={tile.id}
-                      title={unavailableTooltip}
+                      title={state?.reason ?? undefined}
                       className="flex w-full cursor-not-allowed justify-center"
                     >
                       <button
@@ -737,12 +768,12 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                         tabIndex={-1}
                         aria-disabled="true"
                         aria-label={`${label} (Unsupported)`}
-                        className="pointer-events-none flex w-full flex-col items-center justify-center gap-1.5 rounded py-1 text-[var(--uxf-text-dim)] opacity-45"
+                        className="pointer-events-none flex w-full flex-col items-center justify-center gap-1 rounded-none py-1 text-[var(--uxf-text-dim)] opacity-45 2xl:gap-2 2xl:py-1.5"
                       >
-                        <span className="flex h-10 w-10 items-center justify-center">
+                        <span className="flex h-8 w-8 items-center justify-center lg:h-9 lg:w-9 2xl:h-11 2xl:w-11">
                           {renderPreferenceIcon(tile.id, false)}
                         </span>
-                        <span className="text-[12.5px] leading-tight tracking-tight text-[var(--uxf-text-dim)]">
+                        <span className="text-[12px] leading-tight tracking-tight text-[var(--uxf-text-dim)] 2xl:text-[14px]">
                           {label}
                         </span>
                       </button>
@@ -750,33 +781,28 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                   );
                 }
 
-                const tooltip = `${label}: ${isPrefActive ? "Active / Enabled" : "Inactive / Disabled"}${
-                  state?.reason ? ` — ${state.reason}` : ""
-                }`;
-
                 return (
                   <button
                     key={tile.id}
                     type="button"
                     disabled={isPending}
                     aria-pressed={isPrefActive}
-                    title={tooltip}
                     onClick={() => void togglePreference(tile.id)}
-                    className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded py-1 transition-all duration-150 active:scale-[0.97] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
+                    className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-none py-1 transition-[background-color,color,transform,opacity] duration-[var(--uxf-dur-panel)] ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] 2xl:gap-2 2xl:py-1.5 ${
                       isPending ? "opacity-70" : "hover:bg-[var(--uxf-bg-hover)]"
                     } ${
                       isPrefActive
-                        ? "text-[var(--uxf-accent-lime)]"
+                        ? "text-[var(--accent-text)]"
                         : "text-[var(--uxf-text-secondary)] hover:text-[var(--uxf-text-primary)]"
                     }`}
                   >
-                    <span className="flex h-10 w-10 items-center justify-center">
+                    <span className="flex h-8 w-8 items-center justify-center transition-transform duration-[var(--uxf-dur-micro)] lg:h-9 lg:w-9 2xl:h-11 2xl:w-11">
                       {renderPreferenceIcon(tile.id, isPrefActive)}
                     </span>
                     <span
-                      className={`text-[12.5px] leading-tight tracking-tight ${
+                      className={`text-[12px] leading-tight tracking-tight 2xl:text-[14px] ${
                         isPrefActive
-                          ? "font-medium text-[var(--uxf-accent-lime)]"
+                          ? "font-medium text-[var(--accent-text)]"
                           : "text-[var(--uxf-text-secondary)]"
                       }`}
                     >
@@ -790,13 +816,13 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
         </section>
 
         {/* RIGHT COLUMN: GPU Info (top), Configuration (bottom) */}
-        <section className="flex flex-col gap-2.5">
+        <section className="flex min-h-0 flex-col gap-2.5 2xl:gap-4">
           <DashboardCard
             title="GPU Info"
             headerRight={gpuHeaderBadge}
-            className="flex flex-[0.82] flex-col justify-between"
+            className="flex min-h-0 flex-[0.82] flex-col justify-between"
           >
-            <div className="flex flex-1 flex-col justify-evenly gap-3 py-1.5">
+            <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-2 py-1 2xl:gap-4 2xl:py-2">
               <SegmentedBar
                 label="Clock"
                 valueText={gpuClock.text}
@@ -823,16 +849,16 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
             headerRight={
               controlsError ? (
                 <span
-                  className="max-w-[115px] truncate text-[10px] text-[var(--uxf-accent-warn-text)]"
+                  className="max-w-[115px] truncate font-mono text-[10px] text-[var(--uxf-accent-warn-text)]"
                   title={controlsError}
                 >
                   {controlsError}
                 </span>
               ) : undefined
             }
-            className="flex flex-[1.18] flex-col justify-between"
+            className="flex min-h-0 flex-[1.18] flex-col justify-between"
           >
-            <div className="flex flex-1 flex-col justify-evenly gap-2.5 py-1.5">
+            <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-2 py-1 2xl:gap-3.5 2xl:py-2">
               {(() => {
                 const blueView = describeBlueLightControl(
                   controls?.blueLight,
@@ -843,9 +869,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                 const brightText = brightAvailable
                   ? `${brightnessPercent}%`
                   : "Unavailable";
-                const brightTooltip = brightAvailable
-                  ? `Display brightness (${brightness?.connector ?? "internal"} via ${brightness?.backend}): ${brightnessPercent}% (${brightness?.value}/${brightness?.max})`
-                  : (brightness?.error ?? "Display backlight unavailable");
 
                 const volume = controls?.volume;
                 const volAvailable = Boolean(volume?.available);
@@ -854,9 +877,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                   : volume?.muted
                     ? `Muted (${volumePercent}%)`
                     : `${volumePercent}%`;
-                const volTooltip = !volAvailable
-                  ? (volume?.error ?? "Audio output device unavailable")
-                  : `Output: ${volume?.sinkDescription ?? volume?.sinkName ?? "Default Sink"} (${volText})`;
 
                 return (
                   <>
@@ -874,7 +894,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                       ariaMax={10}
                       ariaValueNow={blueLightLevel}
                       ariaValueText={blueView.valueText}
-                      tooltip={blueView.tooltip}
                       onChange={(pct, commit) =>
                         setBlueLightLevel((pct / 100) * 10, commit)
                       }
@@ -893,7 +912,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                       ariaMax={100}
                       ariaValueNow={brightnessPercent}
                       ariaValueText={brightText}
-                      tooltip={brightTooltip}
                       onChange={(pct, commit) =>
                         setBrightnessPercent(pct, commit)
                       }
@@ -913,7 +931,6 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                       ariaMax={100}
                       ariaValueNow={volumePercent}
                       ariaValueText={volText}
-                      tooltip={volTooltip}
                       onChange={(pct, commit) => setVolumePercent(pct, commit)}
                     />
                   </>

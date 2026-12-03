@@ -8,14 +8,25 @@ import {
 } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
+  ACCENT_STORAGE_KEY,
+  parseStoredAccent,
   parseStoredTheme,
+  readInitialAccent,
   readInitialTheme,
   THEME_STORAGE_KEY,
+  type AccentTheme,
   type UiTheme,
 } from "../utils/themeStorage";
 
-export { parseStoredTheme, readInitialTheme, THEME_STORAGE_KEY };
-export type { UiTheme };
+export {
+  ACCENT_STORAGE_KEY,
+  parseStoredAccent,
+  parseStoredTheme,
+  readInitialAccent,
+  readInitialTheme,
+  THEME_STORAGE_KEY,
+};
+export type { AccentTheme, UiTheme };
 
 function applyDocumentTheme(theme: UiTheme) {
   if (typeof document === "undefined") {
@@ -26,16 +37,27 @@ function applyDocumentTheme(theme: UiTheme) {
   root.style.colorScheme = theme;
 }
 
+function applyDocumentAccent(accent: AccentTheme) {
+  if (typeof document === "undefined") {
+    return;
+  }
+  document.documentElement.setAttribute("data-accent", accent);
+}
+
 interface ThemeContextValue {
   theme: UiTheme;
+  accent: AccentTheme;
   setTheme: (next: UiTheme) => void;
   toggleTheme: () => void;
+  setAccent: (next: AccentTheme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "dark",
+  accent: "lime",
   setTheme: () => {},
   toggleTheme: () => {},
+  setAccent: () => {},
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -45,16 +67,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return initial;
   });
 
+  const [accent, setAccentState] = useState<AccentTheme>(() => {
+    const initial = readInitialAccent();
+    applyDocumentAccent(initial);
+    return initial;
+  });
+
   useEffect(() => {
     applyDocumentTheme(theme);
   }, [theme]);
 
-  // Hydrate from on-disk config ONLY if localStorage has no saved preference yet.
+  useEffect(() => {
+    applyDocumentAccent(accent);
+  }, [accent]);
+
+  // Hydrate dark/light theme from on-disk config ONLY if localStorage has no saved preference yet.
   useEffect(() => {
     let active = true;
     let hasLocal = false;
     try {
-      hasLocal = parseStoredTheme(window.localStorage.getItem(THEME_STORAGE_KEY)) !== null;
+      hasLocal =
+        parseStoredTheme(window.localStorage.getItem(THEME_STORAGE_KEY)) !==
+        null;
     } catch {
       hasLocal = false;
     }
@@ -118,8 +152,26 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const persistAccent = useCallback((next: AccentTheme) => {
+    applyDocumentAccent(next);
+    setAccentState(next);
+    try {
+      window.localStorage.setItem(ACCENT_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme: persistTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        accent,
+        setTheme: persistTheme,
+        toggleTheme,
+        setAccent: persistAccent,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

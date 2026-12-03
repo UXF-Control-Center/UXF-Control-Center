@@ -1,13 +1,7 @@
-import { useState } from "react";
 import type { SystemInformationReport } from "../../types/health";
-import { copyToClipboard } from "../../hooks/useSystemCenter";
-import {
-  CopyIcon,
-  CpuChipIcon,
-  MonitorLaptopIcon,
-  StorageDriveIcon,
-  TerminalPromptIcon,
-} from "./SystemCenterIcons";
+import { useCopyFeedback } from "../../hooks/useSystemCenter";
+import { Button, DataRow, Panel } from "../ui";
+import { CopyIcon } from "./SystemCenterIcons";
 
 interface SystemInfoTabProps {
   info: SystemInformationReport | null;
@@ -15,29 +9,12 @@ interface SystemInfoTabProps {
   appVersion: string;
 }
 
-function InfoRow({
-  label,
-  value,
-  valueClassName = "text-[var(--uxf-text-primary)]",
-}: {
-  label: string;
-  value: string;
-  valueClassName?: string;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-2.5 first:pt-1 last:pb-0.5">
-      <span className="shrink-0 text-[12.5px] text-[var(--uxf-text-muted)]">{label}</span>
-      <span
-        className={`text-right font-mono text-[12px] ${valueClassName}`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps) {
-  const [copied, setCopied] = useState(false);
+export function SystemInfoTab({
+  info,
+  loading,
+  appVersion,
+}: SystemInfoTabProps) {
+  const { status: copyStatus, copyText } = useCopyFeedback();
 
   const formatReportText = () => {
     if (!info) return "";
@@ -78,11 +55,7 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
   const handleCopyReport = async () => {
     const text = formatReportText();
     if (!text) return;
-    const ok = await copyToClipboard(text);
-    if (ok) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-    }
+    await copyText(text);
   };
 
   const pg = info?.processorGraphics;
@@ -109,53 +82,62 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
       : "text-[var(--uxf-text-primary)]";
 
   return (
-    <div className="uxf-tab-fade space-y-4">
+    <div className="uxf-tab-fade space-y-5">
       {/* Header Row */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-[22px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
+          <h2 className="text-[24px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[26px]">
             System Information
           </h2>
-          <p className="mt-0.5 text-[12.5px] text-[var(--uxf-text-muted)]">
+          <p className="mt-1 text-[13px] text-[var(--uxf-text-muted)] xl:text-[14px]">
             Hardware specifications, firmware, and Linux kernel environment
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="default"
+          size="md"
           onClick={() => void handleCopyReport()}
           disabled={!info}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-elevated)] px-4 py-1.5 text-[12.5px] font-medium text-[var(--uxf-text-secondary)] transition-colors hover:border-[var(--uxf-text-muted)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] disabled:opacity-50 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
+          className={
+            copyStatus === "copied"
+              ? "border-[var(--uxf-accent-lime)] text-[var(--uxf-accent-lime)]"
+              : copyStatus === "failed"
+                ? "border-[var(--uxf-accent-red)] text-[var(--uxf-accent-red)]"
+                : ""
+          }
         >
-          <CopyIcon className="h-4 w-4 text-[var(--uxf-text-secondary)]" />
-          <span>{copied ? "Copied Report!" : "Copy System Report"}</span>
-        </button>
+          <CopyIcon className="h-4 w-4 text-[var(--uxf-text-muted)]" />
+          <span>
+            {copyStatus === "copied"
+              ? "Copied Report!"
+              : copyStatus === "failed"
+                ? "Copy Failed"
+                : "Copy System Report"}
+          </span>
+        </Button>
       </div>
 
-      {/* 2x2 Bento Grid */}
+      {/* 2x2 Grid */}
       {!info && loading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:gap-6">
           {Array.from({ length: 4 }, (_, idx) => (
-            <div
-              key={idx}
-              className="h-52 animate-pulse rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5"
-            />
+            <Panel key={idx} className="h-56 animate-pulse p-6 xl:p-7">
+              <div className="h-4 w-40 bg-[var(--uxf-bg-subtle)]" />
+            </Panel>
           ))}
         </div>
       ) : info ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:gap-6">
           {/* Card 1: Hardware Model & BIOS */}
-          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
-            <div className="mb-3 flex items-center gap-2.5">
-              <MonitorLaptopIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-sky)]" />
-              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
-                Hardware Model & BIOS
-              </h3>
-            </div>
-            <div className="divide-y divide-[var(--uxf-border-divider)]">
-              <InfoRow label="Manufacturer" value={info.hardware.manufacturer} />
-              <InfoRow label="Product Model" value={info.hardware.productModel} />
-              <InfoRow
+          <Panel className="p-6 xl:p-7">
+            <h3 className="mb-3.5 text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[18px]">
+              Hardware Model & BIOS
+            </h3>
+            <div>
+              <DataRow label="Manufacturer" value={info.hardware.manufacturer} />
+              <DataRow label="Product Model" value={info.hardware.productModel} />
+              <DataRow
                 label="BIOS Version"
                 value={
                   info.hardware.biosDate
@@ -163,42 +145,36 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                     : info.hardware.biosVersion
                 }
               />
-              <InfoRow
+              <DataRow
                 label="Boot Mode"
                 value={bootDisplay}
                 valueClassName={bootColor}
               />
             </div>
-          </section>
+          </Panel>
 
           {/* Card 2: Operating System & Kernel */}
-          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
-            <div className="mb-3 flex items-center gap-2.5">
-              <TerminalPromptIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-sky)]" />
-              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
-                Operating System & Kernel
-              </h3>
+          <Panel className="p-6 xl:p-7">
+            <h3 className="mb-3.5 text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[18px]">
+              Operating System & Kernel
+            </h3>
+            <div>
+              <DataRow label="Distribution" value={info.osKernel.distribution} />
+              <DataRow label="Kernel Release" value={info.osKernel.kernelRelease} />
+              <DataRow label="Display Server" value={info.osKernel.displayServer} />
+              <DataRow label="Hostname" value={info.osKernel.hostname} />
             </div>
-            <div className="divide-y divide-[var(--uxf-border-divider)]">
-              <InfoRow label="Distribution" value={info.osKernel.distribution} />
-              <InfoRow label="Kernel Release" value={info.osKernel.kernelRelease} />
-              <InfoRow label="Display Server" value={info.osKernel.displayServer} />
-              <InfoRow label="Hostname" value={info.osKernel.hostname} />
-            </div>
-          </section>
+          </Panel>
 
           {/* Card 3: Processor & Graphics */}
-          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
-            <div className="mb-3 flex items-center gap-2.5">
-              <CpuChipIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-lime)]" />
-              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
-                Processor & Graphics
-              </h3>
-            </div>
-            <div className="divide-y divide-[var(--uxf-border-divider)]">
-              <InfoRow label="CPU" value={info.processorGraphics.cpuModel} />
-              <InfoRow label="Cores / Max Clock" value={coresDisplay} />
-              <InfoRow
+          <Panel className="p-6 xl:p-7">
+            <h3 className="mb-3.5 text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[18px]">
+              Processor & Graphics
+            </h3>
+            <div>
+              <DataRow label="CPU" value={info.processorGraphics.cpuModel} />
+              <DataRow label="Cores / Max Clock" value={coresDisplay} />
+              <DataRow
                 label="Discrete GPU"
                 value={dgpuDisplay}
                 valueClassName={
@@ -207,7 +183,7 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                     : "text-[var(--uxf-text-primary)]"
                 }
               />
-              <InfoRow
+              <DataRow
                 label="Integrated GPU"
                 value={info.processorGraphics.integratedGpu}
                 valueClassName={
@@ -217,23 +193,20 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                 }
               />
             </div>
-          </section>
+          </Panel>
 
           {/* Card 4: Memory & Storage */}
-          <section className="rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
-            <div className="mb-3 flex items-center gap-2.5">
-              <StorageDriveIcon className="h-4.5 w-4.5 text-[var(--uxf-accent-lime)]" />
-              <h3 className="text-[16px] font-semibold text-[var(--uxf-text-primary)]">
-                Memory & Storage
-              </h3>
-            </div>
-            <div className="divide-y divide-[var(--uxf-border-divider)]">
-              <InfoRow
+          <Panel className="p-6 xl:p-7">
+            <h3 className="mb-3.5 text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[18px]">
+              Memory & Storage
+            </h3>
+            <div>
+              <DataRow
                 label="Installed RAM"
                 value={info.memoryStorage.ramTotalDisplay}
               />
-              <InfoRow label="Swap" value={info.memoryStorage.swapDisplay} />
-              <InfoRow
+              <DataRow label="Swap" value={info.memoryStorage.swapDisplay} />
+              <DataRow
                 label="Primary Drive"
                 value={info.memoryStorage.primaryDrive}
                 valueClassName={
@@ -242,12 +215,12 @@ export function SystemInfoTab({ info, loading, appVersion }: SystemInfoTabProps)
                     : "text-[var(--uxf-text-primary)]"
                 }
               />
-              <InfoRow
+              <DataRow
                 label="Root Filesystem"
                 value={info.memoryStorage.rootFilesystem}
               />
             </div>
-          </section>
+          </Panel>
         </div>
       ) : null}
     </div>

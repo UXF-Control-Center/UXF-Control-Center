@@ -6,6 +6,8 @@ import {
   buildKeyboardCssVars,
   evaluateKeyboardFrame,
 } from "../../utils/keyboardAnimation";
+import { Panel, PixelLoader, StatusDot, Tab } from "../ui";
+import { UxfMascot } from "../UxfMascot";
 import { ColorBacklightWheel } from "./ColorBacklightWheel";
 import { KeyboardPreview } from "./KeyboardPreview";
 
@@ -33,13 +35,13 @@ function BracketedDigitBox({
   onCommit: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start gap-1">
-      <span className="text-[12px] font-medium text-[var(--uxf-text-muted)]">{label}</span>
-      <div className="relative flex h-[44px] w-[44px] items-center justify-center bg-[var(--uxf-bg-elevated)]">
-        <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 h-2 w-2 border-t border-l border-[var(--uxf-border-corner)]" />
-        <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 h-2 w-2 border-t border-r border-[var(--uxf-border-corner)]" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-2 w-2 border-b border-l border-[var(--uxf-border-corner)]" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 h-2 w-2 border-r border-b border-[var(--uxf-border-corner)]" />
+    <div className="flex flex-col items-start gap-1.5">
+      <span className="text-[12px] font-medium text-[var(--uxf-text-muted)]">
+        {label}
+      </span>
+      <div className="relative flex h-[46px] w-[50px] items-center justify-center rounded-none border border-[var(--uxf-border)] bg-[var(--uxf-bg-card-inner)] transition-colors duration-[var(--uxf-dur-micro)] focus-within:border-[var(--uxf-accent-lime)] xl:h-[52px] xl:w-[56px]">
+        <span aria-hidden="true" className="pointer-events-none absolute -top-px -left-px h-2.5 w-2.5 border-t-2 border-l-2 border-[var(--uxf-border-corner)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-px -bottom-px h-2.5 w-2.5 border-r-2 border-b-2 border-[var(--uxf-border-corner)]" />
         <input
           type="number"
           min={0}
@@ -57,7 +59,7 @@ function BracketedDigitBox({
               e.currentTarget.blur();
             }
           }}
-          className="w-full select-text bg-transparent text-center font-mono text-[16px] font-semibold text-[var(--uxf-text-primary)] tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-full select-text bg-transparent text-center font-mono text-[17px] font-semibold text-[var(--uxf-text-primary)] tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none xl:text-[18px]"
         />
       </div>
     </div>
@@ -84,12 +86,12 @@ function ContinuousBrightnessSlider({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const lastEmittedRef = useRef<number>(-1);
+  const [isDragging, setIsDragging] = useState(false);
 
   const safeMax = Math.max(1, maxBrightness);
   const clamped = Math.max(0, Math.min(safeMax, Math.round(valueRaw)));
   const pctFill = (clamped / safeMax) * 100;
   const gsdPct = clamped === 0 ? 0 : Math.max(1, Math.round((clamped * 100) / safeMax));
-  const targetPct = targetRaw === 0 ? 0 : Math.max(1, Math.round((targetRaw * 100) / safeMax));
   const isOn = clamped > 0 || (idleDimmed && targetRaw > 0);
 
   const rawFromPointer = (clientX: number): number => {
@@ -111,6 +113,7 @@ function ContinuousBrightnessSlider({
     }
     e.preventDefault();
     draggingRef.current = true;
+    setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     const next = rawFromPointer(e.clientX);
     lastEmittedRef.current = next;
@@ -133,6 +136,7 @@ function ContinuousBrightnessSlider({
       return;
     }
     draggingRef.current = false;
+    setIsDragging(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
@@ -162,16 +166,14 @@ function ContinuousBrightnessSlider({
     }
   };
 
-  const statusText = idleDimmed
-    ? `Dimmed (Target ${targetPct}%)`
-    : clamped === 0
-      ? "Off"
-      : `${gsdPct}% · ${clamped}/${safeMax}`;
+  const smoothTrackClass = isDragging
+    ? ""
+    : "transition-[width,left] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)]";
 
   return (
-    <div className="flex w-[236px] flex-col select-none">
-      <div className="mb-2.5 flex items-center justify-between">
-        <span className="text-[14.5px] font-medium text-[var(--uxf-text-secondary)]">
+    <Panel className="w-full max-w-[340px] p-5 select-none">
+      <div className="mb-3.5 flex items-center justify-between gap-2">
+        <span className="text-[15.5px] font-medium text-[var(--uxf-text-primary)]">
           Brightness
         </span>
         <button
@@ -183,21 +185,20 @@ function ContinuousBrightnessSlider({
               ? "Turn keyboard backlight completely OFF (cancels active sleep timer)"
               : "Restore previous keyboard backlight brightness"
           }
-          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors ${
+          className={`rounded-none border px-2.5 py-1 font-mono text-[11px] font-semibold uppercase transition-[background-color,border-color,color,transform] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] active:translate-y-px ${
             disabled
               ? "cursor-not-allowed border-[var(--uxf-border)] bg-[var(--uxf-bg-subtle)] text-[var(--uxf-text-dim)]"
               : isOn
                 ? "cursor-pointer border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)] hover:opacity-85"
-                : "cursor-pointer border-[var(--uxf-border-card)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
+                : "cursor-pointer border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card-inner)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
           }`}
         >
           {isOn ? "ON" : "OFF"}
         </button>
       </div>
 
-      <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-medium tabular-nums text-[var(--uxf-text-primary)]">
+      <div className="mb-2 flex items-center justify-between font-mono text-[12px] font-medium tabular-nums text-[var(--uxf-text-muted)]">
         <span>0%</span>
-        <span className="font-mono text-[11px] tabular-nums text-[var(--uxf-text-muted)]">{statusText}</span>
         <span>100%</span>
       </div>
 
@@ -210,30 +211,30 @@ function ContinuousBrightnessSlider({
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={clamped}
-        aria-valuetext={clamped === 0 ? "OFF" : `${gsdPct}% (${clamped} of ${safeMax})`}
+        aria-valuetext={clamped === 0 ? "OFF" : `${gsdPct}%`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finishPointer}
         onPointerCancel={finishPointer}
         onKeyDown={onKeyDown}
-        className={`relative py-3 touch-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
+        className={`relative py-3.5 touch-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-ew-resize"
         }`}
       >
-        <div className="relative h-[3px] w-full rounded-full bg-[var(--uxf-segment-off)]">
+        <div className="relative h-[4px] w-full rounded-none bg-[var(--uxf-segment-off)]">
           <div
-            className="h-full rounded-full bg-[var(--uxf-accent-lime)]"
+            className={`h-full rounded-none bg-[var(--uxf-accent-lime)] ${smoothTrackClass}`}
             style={{ width: `${pctFill}%` }}
           />
         </div>
 
-        {/* Subtle quartile guide dots */}
+        {/* Quartile guide marks */}
         {[0, 0.25, 0.5, 0.75, 1].map((mark) => (
           <span
             key={mark}
             aria-hidden="true"
             style={{ left: `${mark * 100}%` }}
-            className={`pointer-events-none absolute top-[11px] h-1.5 w-1.5 -translate-x-1/2 rounded-full ${
+            className={`pointer-events-none absolute top-[13px] h-1.5 w-1.5 -translate-x-1/2 rounded-none transition-colors duration-[var(--uxf-dur-micro)] ${
               pctFill / 100 >= mark - 0.005
                 ? "bg-[var(--uxf-accent-lime)]"
                 : "bg-[var(--uxf-text-dim)]/55"
@@ -241,17 +242,17 @@ function ContinuousBrightnessSlider({
           />
         ))}
 
-        {/* Precision continuous thumb */}
+        {/* Precision continuous sharp thumb */}
         <span
           aria-hidden="true"
           style={{
-            left: `calc(${pctFill}% - 6px)`,
+            left: `calc(${pctFill}% - 7px)`,
             borderColor: "var(--uxf-thumb-border)",
           }}
-          className="pointer-events-none absolute top-1.5 h-3 w-3 rounded-full border-2 bg-[var(--uxf-accent-lime)] shadow-[0_0_8px_rgba(155,224,0,0.45)]"
+          className={`pointer-events-none absolute top-[9px] h-3.5 w-3.5 rounded-none border-2 bg-[var(--uxf-accent-lime)] ${smoothTrackClass}`}
         />
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -331,9 +332,9 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
   }, [keyboard, draftColor, draftBrightnessRaw, monoOffsetMs, uiTheme, isActive]);
 
   const daemonConnected = keyboard?.daemonConnected ?? false;
-  const available = keyboard?.available ?? false;
+  const available = daemonConnected && (keyboard?.available ?? false);
   const sleepEnabled = keyboard?.sleepTimerEnabled ?? false;
-  const idleSupported = keyboard?.idleMonitorSupported ?? true;
+  const idleSupported = daemonConnected && (keyboard?.idleMonitorSupported ?? false);
   const currentEffect = keyboard?.effect ?? "static";
   const rainbowSupported = keyboard?.rainbowSupported ?? false;
   const bootSupported = keyboard?.bootEffectSupported ?? false;
@@ -346,7 +347,7 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
   useEffect(() => {
     const handleSetEffect = (e: CustomEvent<string>) => {
       if (e.detail) {
-        void setEffect(e.detail as any);
+        void setEffect(e.detail as "static" | "breathing" | "rainbow");
       }
     };
     const handleSetColor = (e: CustomEvent<{ r: number; g: number; b: number }>) => {
@@ -367,255 +368,245 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
       ref={sectionRef}
       style={initialCssVars}
       aria-labelledby="led-keyboard-heading"
-      className="flex h-full flex-col justify-between gap-2 overflow-y-auto bg-[var(--uxf-bg-app)] px-6 py-3 select-none"
+      className="uxf-theme-surface flex h-full flex-col overflow-y-auto bg-[var(--uxf-bg-app)] px-5 py-4 select-none lg:px-8 lg:py-5 xl:px-10 xl:py-6"
     >
-      {/* Top Row: Reference Title + Real Hardware Mode Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2
-            id="led-keyboard-heading"
-            className="text-[16px] font-normal tracking-[0.02em] text-[var(--uxf-text-primary)]"
-          >
-            LED Keyboard
-          </h2>
-          <span
-            className="rounded border border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--uxf-text-muted)]"
-            title={
-              daemonConnected
-                ? `Connected to acer-control-daemon v${keyboard?.daemonVersion ?? "?"} (rgb:kbd_backlight)`
-                : "Acer daemon disconnected"
-            }
-          >
-            {keyboard?.zonesLabel ?? "Single-Zone RGB"}
-          </span>
-        </div>
+      <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col justify-between gap-4 xl:gap-6">
+        {/* Top Row: Mascot (46px) + Title + Lighting Effect Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <UxfMascot size={46} />
+            <h2
+              id="led-keyboard-heading"
+              className="text-[20px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[22px]"
+            >
+              LED Keyboard
+            </h2>
+            {!keyboard && (
+              <PixelLoader variant="blink" color="lime" label="Loading keyboard status" />
+            )}
+          </div>
 
-        {/* Lighting Effect selector */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={!available}
-            onClick={() => void setEffect("static")}
-            className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-all duration-100 active:scale-[0.98] ${
-              currentEffect === "static"
-                ? "border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
-                : "border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
-            } ${!available ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
-          >
-            Static
-          </button>
+          {/* Lighting Effect selector */}
+          <div className="flex items-center gap-2" role="tablist" aria-label="Lighting effect">
+            <Tab
+              variant="outline"
+              active={currentEffect === "static"}
+              disabled={!available}
+              onClick={() => void setEffect("static")}
+              className="px-4 py-1.5 text-[12.5px] xl:text-[13px]"
+            >
+              Static
+            </Tab>
 
-          <button
-            type="button"
-            disabled={!available || !keyboard?.breathingSupported}
-            onClick={() => void setEffect("breathing")}
-            className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-all duration-100 active:scale-[0.98] ${
-              currentEffect === "breathing"
-                ? "border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
-                : "border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
-            } ${
-              !available || !keyboard?.breathingSupported
-                ? "cursor-not-allowed opacity-50"
-                : "cursor-pointer"
-            }`}
-          >
-            Breathing
-          </button>
+            <Tab
+              variant="outline"
+              active={currentEffect === "breathing"}
+              disabled={!available || !keyboard?.breathingSupported}
+              onClick={() => void setEffect("breathing")}
+              className="px-4 py-1.5 text-[12.5px] xl:text-[13px]"
+            >
+              Breathing
+            </Tab>
 
-          <button
-            type="button"
-            disabled={!available || !rainbowSupported}
-            aria-disabled={!available || !rainbowSupported}
-            onClick={() => {
-              if (rainbowSupported) {
-                void setEffect("rainbow");
+            <Tab
+              variant="outline"
+              active={available && rainbowSupported && currentEffect === "rainbow"}
+              disabled={!available || !rainbowSupported}
+              aria-disabled={!available || !rainbowSupported}
+              onClick={() => {
+                if (rainbowSupported) {
+                  void setEffect("rainbow");
+                }
+              }}
+              title={
+                !rainbowSupported
+                  ? (keyboard?.rainbowReason ??
+                    "Rainbow requires StartRainbow/GetRainbowSelected on root acer-control-daemon")
+                  : undefined
               }
-            }}
-            title={
-              rainbowSupported
-                ? "Smooth spectrum color cycle at current brightness (no breathing pulse)"
-                : (keyboard?.rainbowReason ??
-                  "Rainbow requires StartRainbow/GetRainbowSelected on root acer-control-daemon")
-            }
-            className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-all duration-100 active:scale-[0.98] ${
-              !available || !rainbowSupported
-                ? "cursor-not-allowed border-[var(--uxf-border)] bg-[var(--uxf-bg-subtle)] text-[var(--uxf-text-dim)] opacity-65"
-                : currentEffect === "rainbow"
-                  ? "cursor-pointer border-[var(--uxf-accent-lime-border)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
-                  : "cursor-pointer border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] text-[var(--uxf-text-muted)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)]"
+              className="px-4 py-1.5 text-[12.5px] xl:text-[13px]"
+            >
+              Rainbow
+            </Tab>
+          </div>
+        </div>
+
+        {/* Inline error notice if daemon unavailable */}
+        {keyboardError && (
+          <Panel
+            brackets={false}
+            tone={daemonConnected ? "amber" : "red"}
+            className={`uxf-expand-enter flex items-center gap-3 px-4 py-2 font-mono text-[12px] ${
+              daemonConnected
+                ? "bg-[var(--uxf-badge-warn-bg)] text-[var(--uxf-accent-amber)]"
+                : "bg-[var(--uxf-badge-fail-bg)] text-[var(--uxf-accent-red)]"
             }`}
           >
-            Rainbow
-          </button>
-        </div>
-      </div>
+            {!daemonConnected && <StatusDot tone="red" label="DAEMON OFFLINE" />}
+            <span className="truncate">{keyboardError}</span>
+          </Panel>
+        )}
 
-      {/* Inline error notice if daemon unavailable */}
-      {keyboardError && (
-        <div className="mt-2 rounded border border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] px-3 py-1.5 text-[11px] text-[var(--uxf-accent-warn-text)]">
-          {keyboardError}
-        </div>
-      )}
+        {/* Middle 3-Column Control Row: Sleep Timer | Color Backlight Wheel | Brightness */}
+        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[minmax(270px,1fr)_auto_minmax(270px,1fr)] xl:gap-10">
+          {/* Left: Daemon-Owned Keyboard Sleep Timer */}
+          <Panel className="w-full max-w-[340px] justify-self-center p-5 lg:justify-self-start">
+            <div className="flex flex-col gap-3.5">
+              <div className="flex items-center gap-2 text-[15.5px] font-medium text-[var(--uxf-text-primary)]">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  className="h-4.5 w-4.5 text-[var(--uxf-text-secondary)]"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 12a9 9 0 1 0 3-6.7L3 8m0-4v4h4m5-1v5l3 2"
+                  />
+                </svg>
+                <span>Keyboard Sleep Timer</span>
+              </div>
 
-      {/* Middle 3-Column Control Row: Sleep Timer | Color Backlight Wheel | Continuous Brightness */}
-      <div className="grid grid-cols-1 items-center gap-4 py-1 lg:grid-cols-[minmax(240px,1fr)_auto_minmax(220px,1fr)]">
-        {/* Left: Daemon-Owned Keyboard Sleep Timer */}
-        <div className="flex flex-col items-start gap-2.5 justify-self-center lg:justify-self-start">
-          <div className="flex flex-wrap items-center gap-3.5">
-            <div className="flex items-center gap-2 text-[14.5px] font-medium text-[var(--uxf-text-primary)]">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                className="h-5 w-5 text-[var(--uxf-text-secondary)]"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 12a9 9 0 1 0 3-6.7L3 8m0-4v4h4m5-1v5l3 2"
+              <div className="flex items-center gap-5 text-[13px]">
+                <button
+                  type="button"
+                  disabled={!idleSupported}
+                  onClick={() => commitSleepTimer(false)}
+                  className={`flex items-center gap-2 transition-opacity duration-[var(--uxf-dur-micro)] ${
+                    idleSupported ? "cursor-pointer" : "cursor-not-allowed opacity-50"
+                  }`}
+                >
+                  <span
+                    className={`flex h-4.5 w-4.5 items-center justify-center rounded-none border transition-colors duration-[var(--uxf-dur-micro)] ${
+                      !sleepEnabled
+                        ? "border-[var(--uxf-accent-lime)] bg-[var(--uxf-accent-lime-bg)]"
+                        : "border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-card-inner)]"
+                    }`}
+                  >
+                    {!sleepEnabled && <span className="h-2.5 w-2.5 rounded-none bg-[var(--uxf-accent-lime)]" />}
+                  </span>
+                  <span className={!sleepEnabled ? "font-medium text-[var(--uxf-text-primary)]" : "text-[var(--uxf-text-muted)]"}>
+                    Disable
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!idleSupported}
+                  onClick={() => commitSleepTimer(true)}
+                  className={`flex items-center gap-2 transition-opacity duration-[var(--uxf-dur-micro)] ${
+                    idleSupported ? "cursor-pointer" : "cursor-not-allowed opacity-50"
+                  }`}
+                >
+                  <span
+                    className={`flex h-4.5 w-4.5 items-center justify-center rounded-none border transition-colors duration-[var(--uxf-dur-micro)] ${
+                      sleepEnabled
+                        ? "border-[var(--uxf-accent-lime)] bg-[var(--uxf-accent-lime-bg)]"
+                        : "border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-card-inner)]"
+                    }`}
+                  >
+                    {sleepEnabled && <span className="h-2.5 w-2.5 rounded-none bg-[var(--uxf-accent-lime)]" />}
+                  </span>
+                  <span className={sleepEnabled ? "font-medium text-[var(--uxf-accent-lime)]" : "text-[var(--uxf-text-muted)]"}>
+                    Enable
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex items-end gap-2.5">
+                <BracketedDigitBox
+                  label="Hr"
+                  value={timerDraft.hr}
+                  max={23}
+                  disabled={!idleSupported}
+                  onChange={(hr) => setTimerDraft((d) => ({ ...d, hr }))}
+                  onCommit={() => {
+                    if (sleepEnabled) {
+                      commitSleepTimer(true);
+                    }
+                  }}
                 />
-              </svg>
-              <span>Keyboard Sleep Timer</span>
+                <span className="pb-2.5 font-mono text-lg text-[var(--uxf-text-muted)]">:</span>
+                <BracketedDigitBox
+                  label="Min"
+                  value={timerDraft.min}
+                  max={59}
+                  disabled={!idleSupported}
+                  onChange={(min) => setTimerDraft((d) => ({ ...d, min }))}
+                  onCommit={() => {
+                    if (sleepEnabled) {
+                      commitSleepTimer(true);
+                    }
+                  }}
+                />
+                <span className="pb-2.5 font-mono text-lg text-[var(--uxf-text-muted)]">:</span>
+                <BracketedDigitBox
+                  label="Sec"
+                  value={timerDraft.sec}
+                  max={59}
+                  disabled={!idleSupported}
+                  onChange={(sec) => setTimerDraft((d) => ({ ...d, sec }))}
+                  onCommit={() => {
+                    if (sleepEnabled) {
+                      commitSleepTimer(true);
+                    }
+                  }}
+                />
+              </div>
+
+              <span className="font-mono text-[12px] tabular-nums text-[var(--uxf-text-dim)]">
+                {keyboard?.idleStatus ?? "Idle dimming off"}
+              </span>
             </div>
+          </Panel>
 
-            <div className="flex items-center gap-3 text-[13px]">
-              <button
-                type="button"
-                disabled={!idleSupported}
-                onClick={() => commitSleepTimer(false)}
-                className={`flex items-center gap-1.5 transition-transform duration-100 active:scale-[0.98] ${
-                  idleSupported ? "cursor-pointer" : "cursor-not-allowed opacity-50"
-                }`}
-              >
-                <span
-                  className={`flex h-4 w-4 items-center justify-center border ${
-                    !sleepEnabled
-                      ? "border-[var(--uxf-accent-lime)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
-                      : "border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-elevated)]"
-                  }`}
-                >
-                  {!sleepEnabled && <span className="h-2 w-2 bg-[var(--uxf-accent-lime)]" />}
-                </span>
-                <span className={!sleepEnabled ? "text-[var(--uxf-text-primary)]" : "text-[var(--uxf-text-muted)]"}>
-                  Disable
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={!idleSupported}
-                onClick={() => commitSleepTimer(true)}
-                className={`flex items-center gap-1.5 transition-transform duration-100 active:scale-[0.98] ${
-                  idleSupported ? "cursor-pointer" : "cursor-not-allowed opacity-50"
-                }`}
-              >
-                <span
-                  className={`flex h-4 w-4 items-center justify-center border ${
-                    sleepEnabled
-                      ? "border-[var(--uxf-accent-lime)] bg-[var(--uxf-accent-lime-bg)] text-[var(--uxf-accent-lime)]"
-                      : "border-[var(--uxf-border-strong)] bg-[var(--uxf-bg-elevated)]"
-                  }`}
-                >
-                  {sleepEnabled && <span className="h-2 w-2 bg-[var(--uxf-accent-lime)]" />}
-                </span>
-                <span className={sleepEnabled ? "text-[var(--uxf-accent-lime)]" : "text-[var(--uxf-text-muted)]"}>
-                  Enable
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-end gap-2.5 pl-1">
-            <BracketedDigitBox
-              label="Hr"
-              value={timerDraft.hr}
-              max={23}
-              disabled={!idleSupported}
-              onChange={(hr) => setTimerDraft((d) => ({ ...d, hr }))}
-              onCommit={() => {
-                if (sleepEnabled) {
-                  commitSleepTimer(true);
-                }
-              }}
-            />
-            <span className="pb-2.5 font-mono text-base text-[var(--uxf-text-muted)]">:</span>
-            <BracketedDigitBox
-              label="Min"
-              value={timerDraft.min}
-              max={59}
-              disabled={!idleSupported}
-              onChange={(min) => setTimerDraft((d) => ({ ...d, min }))}
-              onCommit={() => {
-                if (sleepEnabled) {
-                  commitSleepTimer(true);
-                }
-              }}
-            />
-            <span className="pb-2.5 font-mono text-base text-[var(--uxf-text-muted)]">:</span>
-            <BracketedDigitBox
-              label="Sec"
-              value={timerDraft.sec}
-              max={59}
-              disabled={!idleSupported}
-              onChange={(sec) => setTimerDraft((d) => ({ ...d, sec }))}
-              onCommit={() => {
-                if (sleepEnabled) {
-                  commitSleepTimer(true);
-                }
-              }}
+          {/* Center: Dynamic Color Backlight Wheel */}
+          <div className="justify-self-center">
+            <ColorBacklightWheel
+              color={activeColor}
+              colorHex={activeColorHex || rgbToHex([255, 0, 0])}
+              disabled={!available}
+              onSelectColor={(rgb, commit) => setColor(rgb, commit)}
             />
           </div>
 
-          <span className="pl-1 text-[11px] tabular-nums text-[var(--uxf-text-dim)]">
-            {keyboard?.idleStatus ?? "Idle dimming off"}
-          </span>
+          {/* Right: Continuous Hardware Brightness Slider */}
+          <div className="flex w-full justify-center lg:justify-end">
+            <ContinuousBrightnessSlider
+              valueRaw={activeBrightnessRaw}
+              targetRaw={activeBrightnessTarget}
+              maxBrightness={maxBrightness}
+              idleDimmed={keyboard?.idleDimmed ?? false}
+              disabled={!available}
+              onChange={(nextRaw, commit) => setBrightnessRaw(nextRaw, commit)}
+              onToggleBacklight={() => void toggleBacklight()}
+            />
+          </div>
         </div>
 
-        {/* Center: Dynamic Color Backlight Wheel */}
-        <div className="justify-self-center">
-          <ColorBacklightWheel
-            color={activeColor}
-            colorHex={activeColorHex || rgbToHex([255, 0, 0])}
-            disabled={!available}
-            onSelectColor={(rgb, commit) => setColor(rgb, commit)}
-          />
-        </div>
+        {/* Bottom Section: Visual Keyboard + Disabled Boot Lighting Checkbox */}
+        <div className="flex flex-col gap-2">
+          <KeyboardPreview />
 
-        {/* Right: Continuous Hardware Brightness Slider */}
-        <div className="flex w-full justify-center lg:justify-end">
-          <ContinuousBrightnessSlider
-            valueRaw={activeBrightnessRaw}
-            targetRaw={activeBrightnessTarget}
-            maxBrightness={maxBrightness}
-            idleDimmed={keyboard?.idleDimmed ?? false}
-            disabled={!available}
-            onChange={(nextRaw, commit) => setBrightnessRaw(nextRaw, commit)}
-            onToggleBacklight={() => void toggleBacklight()}
-          />
-        </div>
-      </div>
-
-      {/* Bottom Section: Visual Keyboard + Disabled Boot Lighting Checkbox */}
-      <div className="flex flex-col gap-1.5">
-        <KeyboardPreview />
-
-        <div className="mx-auto flex w-full max-w-[620px] justify-end">
-          <button
-            type="button"
-            disabled={!bootSupported}
-            aria-disabled={!bootSupported}
-            title={
-              keyboard?.bootEffectReason ??
-              "Pre-boot lighting override is not supported on this platform"
-            }
-            className="flex cursor-not-allowed items-center gap-2 text-[11px] text-[var(--uxf-text-dim)] opacity-75"
-          >
-            <span className="h-3.5 w-3.5 border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-subtle)]" />
-            <span>Boot Lighting Effect</span>
-            <span className="font-mono text-[9.5px] text-[var(--uxf-text-dim)]">(Unsupported)</span>
-          </button>
+          <div className="mx-auto flex w-full max-w-[1120px] justify-end">
+            <button
+              type="button"
+              disabled={!bootSupported}
+              aria-disabled={!bootSupported}
+              title={
+                keyboard?.bootEffectReason ??
+                "Pre-boot lighting override is not supported on this platform"
+              }
+              className="flex cursor-not-allowed items-center gap-2 text-[12px] text-[var(--uxf-text-dim)] opacity-75"
+            >
+              <span className="h-3.5 w-3.5 rounded-none border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)]" />
+              <span>Boot Lighting Effect</span>
+              <span className="font-mono text-[11px] text-[var(--uxf-text-dim)]">(Unsupported)</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>

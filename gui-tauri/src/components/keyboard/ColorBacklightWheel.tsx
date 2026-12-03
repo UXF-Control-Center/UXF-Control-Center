@@ -29,8 +29,8 @@ export const WHEEL_SEGMENTS: readonly WheelSegment[] = [
 
 const CX = 165;
 const CY = 165;
-const R_OUTER = 115;
-const R_INNER = 87;
+const R_OUTER = 117;
+const R_INNER = 86;
 const SUNBURST_RAYS = 72;
 
 function polar(r: number, deg: number): [number, number] {
@@ -91,8 +91,8 @@ export function ColorBacklightWheel({
   const activeIdx = rgbHueIndex(color);
   const activeStartDeg = -90 + activeIdx * 30;
   const activeEndDeg = activeStartDeg + 30;
-  const [m1x, m1y] = polar(R_OUTER + 3.5, activeStartDeg + 2);
-  const [m2x, m2y] = polar(R_OUTER + 3.5, activeEndDeg - 2);
+  const [m1x, m1y] = polar(R_OUTER + 4, activeStartDeg + 2);
+  const [m2x, m2y] = polar(R_OUTER + 4, activeEndDeg - 2);
 
   const segmentFromPointer = (clientX: number, clientY: number): WheelSegment | null => {
     const svg = svgRef.current;
@@ -106,7 +106,7 @@ export function ColorBacklightWheel({
     const x = ((clientX - rect.left) / rect.width) * 330 - CX;
     const y = ((clientY - rect.top) / rect.height) * 330 - CY;
     const dist = Math.hypot(x, y);
-    if (dist < R_INNER - 6 || dist > R_OUTER + 18) {
+    if (dist < R_INNER - 8 || dist > R_OUTER + 20) {
       return null;
     }
     const deg = ((Math.atan2(y, x) * 180) / Math.PI + 90 + 360) % 360;
@@ -158,11 +158,17 @@ export function ColorBacklightWheel({
   };
 
   return (
-    <div className="relative -my-4 flex h-[300px] w-[300px] items-center justify-center select-none lg:h-[330px] lg:w-[330px]">
+    <div
+      style={{
+        width: "clamp(242px, 31vh, 336px)",
+        height: "clamp(242px, 31vh, 336px)",
+      }}
+      className="relative flex shrink-0 items-center justify-center select-none"
+    >
       {/* Ambient dynamic radial sunburst glow driven phase-accurately via CSS variables */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-[-12px] rounded-full"
+        className="pointer-events-none absolute inset-[-10px] rounded-full"
         style={{
           opacity: "var(--uxf-wheel-ambient-op, 0)",
           background: "var(--uxf-wheel-bg, none)",
@@ -205,7 +211,7 @@ export function ColorBacklightWheel({
         >
           {Array.from({ length: SUNBURST_RAYS }, (_, idx) => {
             const angle = (idx / SUNBURST_RAYS) * 360;
-            const [x1, y1] = polar(121, angle);
+            const [x1, y1] = polar(123, angle);
             const [x2, y2] = polar(163, angle);
             return (
               <line
@@ -215,7 +221,7 @@ export function ColorBacklightWheel({
                 x2={x2.toFixed(2)}
                 y2={y2.toFixed(2)}
                 stroke="var(--uxf-ray-color, #252c39)"
-                strokeWidth="1.45"
+                strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeDasharray="1.5 4.2"
               />
@@ -227,10 +233,10 @@ export function ColorBacklightWheel({
         <circle
           cx={CX}
           cy={CY}
-          r={R_OUTER + 5}
+          r={R_OUTER + 5.5}
           fill="var(--uxf-wheel-bezel-fill)"
           stroke="var(--uxf-wheel-bezel-stroke)"
-          strokeWidth="1.1"
+          strokeWidth="1.2"
         />
 
         {/* 12 vivid spectrum ring wedges */}
@@ -243,22 +249,22 @@ export function ColorBacklightWheel({
               d={ringArcPath(R_INNER, R_OUTER, a0, a1)}
               fill={seg.hex}
               stroke="var(--uxf-wheel-bezel-fill)"
-              strokeWidth="0.8"
+              strokeWidth="0.9"
               aria-label={seg.label}
-              className="transition-opacity duration-150 hover:opacity-95"
+              className="transition-opacity duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] hover:opacity-90"
             />
           );
         })}
 
         {/* Active color arc selection indicator */}
         <path
-          d={`M ${m1x.toFixed(2)} ${m1y.toFixed(2)} A ${(R_OUTER + 3.5).toFixed(1)} ${(
-            R_OUTER + 3.5
+          d={`M ${m1x.toFixed(2)} ${m1y.toFixed(2)} A ${(R_OUTER + 4).toFixed(1)} ${(
+            R_OUTER + 4
           ).toFixed(1)} 0 0 1 ${m2x.toFixed(2)} ${m2y.toFixed(2)}`}
           fill="none"
           stroke="var(--uxf-wheel-arc-active)"
-          strokeWidth="2.6"
-          strokeLinecap="round"
+          strokeWidth="2.8"
+          strokeLinecap="butt"
         />
 
         {/* Inner cutout circle */}
@@ -268,23 +274,23 @@ export function ColorBacklightWheel({
           r={R_INNER - 1.5}
           fill="var(--uxf-bg-app)"
           stroke="var(--uxf-wheel-bezel-stroke)"
-          strokeWidth="1.1"
+          strokeWidth="1.2"
         />
       </svg>
 
-      {/* Center Label + Custom 16.7M RGB picker pill */}
-      <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5">
-        <span className="text-[14px] font-medium tracking-[0.02em] text-[var(--uxf-text-primary)]">
+      {/* Center Label + Custom 16.7M RGB picker box */}
+      <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2">
+        <span className="text-[14px] font-medium tracking-[0.03em] text-[var(--uxf-text-primary)] xl:text-[15.5px]">
           Color Backlight
         </span>
         <label
           title="Select custom 16.7M RGB backlight color"
-          className={`pointer-events-auto flex items-center gap-1.5 rounded border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-elevated)]/95 px-2 py-0.5 font-mono text-[11px] text-[var(--uxf-text-muted)] uppercase transition-colors hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)] ${
+          className={`pointer-events-auto flex items-center gap-2 rounded-none border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] px-2.5 py-1 font-mono text-[11px] text-[var(--uxf-text-muted)] uppercase transition-[border-color,color,background-color] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] hover:border-[var(--uxf-border-strong)] hover:text-[var(--uxf-text-primary)] xl:text-[12px] ${
             disabled ? "pointer-events-none opacity-50" : "cursor-pointer"
           }`}
         >
           <span
-            className="h-2.5 w-2.5 rounded-[2px] border border-[var(--uxf-border-strong)]"
+            className="h-3 w-3 rounded-none border border-[var(--uxf-border-strong)] transition-colors duration-[var(--uxf-dur-micro)]"
             style={{ backgroundColor: colorHex }}
           />
           <span>{colorHex}</span>

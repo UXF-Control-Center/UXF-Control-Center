@@ -1,9 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMascot } from "../context/MascotContext";
+import { useToast } from "../context/ToastContext";
 import type { PreferencesState } from "../types/preferences";
 
 export function usePreferences(isActive = true) {
+  const { triggerHop, triggerTransientError } = useMascot();
+  const { showToast } = useToast();
   const [preferences, setPreferences] = useState<PreferencesState | null>(null);
   const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +76,21 @@ export function usePreferences(isActive = true) {
       try {
         const next = await invoke<PreferencesState>("toggle_preference", { id });
         setPreferences(next);
+        const item = next.items.find((i) => i.id === id);
+        triggerHop();
+        showToast({
+          tone: "lime",
+          kaomoji: "(｀・ω・´)",
+          message: `${item?.label ?? id} ${item?.active ? "on" : "off"} ho gaya!`,
+        });
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
+        triggerTransientError();
+        showToast({
+          tone: "red",
+          kaomoji: "(╥﹏╥)",
+          message: "Daemon band hai",
+        });
         void refresh();
       } finally {
         setPendingIds((prev) => {
@@ -83,7 +100,7 @@ export function usePreferences(isActive = true) {
         });
       }
     },
-    [refresh]
+    [refresh, showToast, triggerHop, triggerTransientError]
   );
 
   return {

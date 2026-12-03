@@ -1,28 +1,24 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import type {
   ActivityLogEntry,
   SystemHealthReport,
   SystemInformationReport,
   UpdateCheckResult,
 } from "../../types/health";
-import type { TelemetrySnapshot } from "../../types/system";
+import type { PowerProfileState, TelemetrySnapshot } from "../../types/system";
 import type { SystemCenterTabId } from "../../types/navigation";
+import { formatRelativeTime } from "../../hooks/useSystemCenter";
 import {
-  formatDurationSeconds,
-  formatRelativeTime,
-} from "../../hooks/useSystemCenter";
-import {
-  CpuChipIcon,
-  GpuCardIcon,
-  RamStickIcon,
-  StatusAlertIcon,
-  StatusCircleCheckIcon,
-  StorageDriveIcon,
-} from "./SystemCenterIcons";
+  Panel,
+  SegmentedBar,
+  StatusDot,
+  type SegmentTone,
+  type StatusTone,
+} from "../ui";
+import { UxfMascot } from "../UxfMascot";
 
 interface OverviewTabProps {
   appVersion: string;
-  uptimeSeconds: number | null;
   telemetry: TelemetrySnapshot | null;
   healthReport: SystemHealthReport | null;
   healthCached: boolean;
@@ -31,185 +27,205 @@ interface OverviewTabProps {
   updatesChecking: boolean;
   systemInfo: SystemInformationReport | null;
   activity: ActivityLogEntry[];
+  powerProfile: PowerProfileState | null;
   onNavigateTab: (tab: SystemCenterTabId) => void;
 }
 
-function StatusDot({ tone }: { tone: "green" | "blue" | "amber" | "red" | "muted" }) {
-  const cls =
-    tone === "green"
-      ? "bg-[var(--uxf-accent-lime)]"
-      : tone === "blue"
-        ? "bg-[var(--uxf-accent-blue)]"
-        : tone === "amber"
-          ? "bg-amber-400"
-          : tone === "red"
-            ? "bg-red-500"
-            : "bg-slate-500";
-  return <span className={`h-2 w-2 shrink-0 rounded-full ${cls}`} />;
-}
+const STATUS_TEXT_COLOR: Record<StatusTone, string> = {
+  lime: "text-[var(--uxf-accent-lime)]",
+  cyan: "text-[var(--uxf-accent-cyan)]",
+  amber: "text-[var(--uxf-accent-amber)]",
+  red: "text-[var(--uxf-accent-red)]",
+  muted: "text-[var(--uxf-text-muted)]",
+};
 
-function ServicePill({
+const METRIC_TEXT_COLOR: Record<SegmentTone, string> = {
+  lime: "text-[var(--uxf-accent-lime)]",
+  amber: "text-[var(--uxf-accent-amber)]",
+  cyan: "text-[var(--uxf-accent-cyan)]",
+  red: "text-[var(--uxf-accent-red)]",
+};
+
+function ServiceSubcard({
   label,
   statusText,
   tone,
 }: {
   label: string;
   statusText: string;
-  tone: "green" | "blue" | "amber" | "red" | "muted";
+  tone: StatusTone;
 }) {
-  const textCls =
-    tone === "green"
-      ? "text-[var(--uxf-accent-lime)]"
-      : tone === "blue"
-        ? "text-[var(--uxf-accent-sky)]"
-        : tone === "amber"
-          ? "text-[var(--uxf-accent-warn-text)]"
-          : tone === "red"
-            ? "text-[var(--uxf-accent-err-text)]"
-            : "text-[var(--uxf-text-muted)]";
-
   return (
-    <div
-      title={`${label}: ${statusText}`}
-      className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] px-2.5 py-2.5"
+    <Panel
+      variant="subcard"
+      brackets={false}
+      className="flex min-w-0 items-center justify-between gap-2 px-3.5 py-2.5 transition-colors duration-[var(--uxf-dur-micro)] hover:border-[var(--uxf-border-strong)] 2xl:gap-3 2xl:px-5 2xl:py-4"
     >
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-2 2xl:gap-2.5">
         <StatusDot tone={tone} />
-        <span className="truncate text-[11.5px] font-medium text-[var(--uxf-text-primary)] xl:text-[12.5px]">
+        <span className="truncate text-[13px] font-medium text-[var(--uxf-text-primary)] 2xl:text-[15px]">
           {label}
         </span>
       </div>
-      <span className={`shrink-0 whitespace-nowrap text-[11.5px] font-semibold xl:text-[12px] ${textCls}`}>
+      <span
+        className={`shrink-0 whitespace-nowrap font-mono text-[11px] font-medium tracking-[0.04em] 2xl:text-[13px] 2xl:tracking-[0.05em] ${STATUS_TEXT_COLOR[tone]}`}
+      >
         {statusText}
       </span>
-    </div>
+    </Panel>
   );
 }
 
 function HardwareSummaryRow({
-  icon,
-  iconTone,
   title,
   detail,
   metricText,
   fillPct,
-  accentTone = "lime",
+  tone,
 }: {
-  icon: ReactNode;
-  iconTone: string;
   title: string;
   detail: string;
   metricText: string;
   fillPct: number;
-  accentTone?: "lime" | "blue";
+  tone: SegmentTone;
 }) {
-  const textCls = accentTone === "blue" ? "text-[var(--uxf-accent-blue)]" : "text-[var(--uxf-accent-lime)]";
-  const barCls = accentTone === "blue" ? "bg-[var(--uxf-accent-blue)]" : "bg-[var(--uxf-accent-lime)]";
-  const clampedPct = Math.max(0, Math.min(100, fillPct));
-
   return (
-    <div className="flex flex-col gap-1.5 py-2.5 first:pt-1 last:pb-0.5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--uxf-bg-subtle)] ${iconTone}`}
-          >
-            {icon}
-          </span>
-          <span className="text-[14px] font-semibold text-[var(--uxf-text-primary)]">{title}</span>
-        </div>
-
-        <div className="flex w-32 shrink-0 items-center gap-2.5 sm:w-36">
-          <span
-            className={`w-16 text-right font-mono text-[12px] font-semibold tabular-nums ${textCls}`}
-          >
-            {metricText}
-          </span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--uxf-segment-off)]">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${barCls}`}
-              style={{ width: `${clampedPct}%` }}
-            />
-          </div>
-        </div>
+    <div className="flex flex-col gap-1.5 py-2.5 first:pt-1 last:pb-1 2xl:gap-2 2xl:py-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[15.5px] font-semibold text-[var(--uxf-text-primary)] xl:text-[17px]">
+          {title}
+        </span>
+        <span
+          className={`shrink-0 font-mono text-[14.5px] font-medium tabular-nums xl:text-[16px] ${METRIC_TEXT_COLOR[tone]}`}
+        >
+          {metricText}
+        </span>
       </div>
 
-      <div
-        title={detail}
-        className="truncate pl-11 font-mono text-[11.5px] text-[var(--uxf-text-muted)]"
-      >
+      <div className="truncate font-mono text-[12.5px] text-[var(--uxf-text-muted)] xl:text-[13px]">
         {detail}
       </div>
+
+      <SegmentedBar
+        percent={fillPct}
+        tone={tone}
+        ariaLabel={`${title} usage`}
+        blockWidthPx={8}
+        gapPx={4}
+        heightPx={13}
+      />
     </div>
   );
 }
 
+function formatCompactActivityTime(
+  timeLabel: string | null | undefined,
+  timestampMs: number | null | undefined
+): string {
+  const raw = timeLabel ?? formatRelativeTime(timestampMs);
+  if (raw === "just now") return "now";
+  return raw.replace(/\s+ago$/i, "");
+}
+
+function resolvePowerModeBadge(profile: PowerProfileState | null): {
+  label: string;
+  className: string;
+  isHazard?: boolean;
+} | null {
+  if (!profile?.available || !profile.activeProfile) return null;
+  switch (profile.activeProfile) {
+    case "performance":
+      return {
+        label: "PERFORMANCE MODE: ENGAGED",
+        className:
+          "border-[#FFA51F] text-[#FFA51F] bg-[var(--uxf-badge-warn-bg)]",
+        isHazard: true,
+      };
+    case "balanced":
+      return {
+        label: "BALANCED MODE",
+        className:
+          "border-[var(--uxf-accent-cyan)] text-[var(--uxf-accent-cyan)] bg-[var(--uxf-badge-info-bg)]",
+      };
+    case "power-saver":
+      return {
+        label: "POWER SAVER",
+        className:
+          "border-[var(--uxf-accent-lime)] text-[var(--uxf-accent-lime)] bg-[var(--uxf-badge-passed-bg)]",
+      };
+    default:
+      return {
+        label: profile.activeProfile.toUpperCase(),
+        className:
+          "border-[var(--uxf-border-strong)] text-[var(--uxf-text-muted)] bg-[var(--uxf-bg-card-inner)]",
+      };
+  }
+}
+
 export function OverviewTab({
   appVersion,
-  uptimeSeconds,
   telemetry,
   healthReport,
-  healthCached,
   healthRefreshing,
   updateResult,
   updatesChecking,
   systemInfo,
   activity,
+  powerProfile,
   onNavigateTab,
 }: OverviewTabProps) {
   const overallView = useMemo(() => {
     if (!healthReport && healthRefreshing) {
       return {
-        label: "Scanning...",
-        tone: "muted" as const,
-        iconBg: "bg-[var(--uxf-bg-subtle)] border-[var(--uxf-border-strong)] text-[var(--uxf-text-secondary)]",
-        textCls: "text-[var(--uxf-text-primary)]",
-        sub: "Evaluating subsystems asynchronously...",
+        label: "SCANNING",
+        tone: "muted" as StatusTone,
+        healthyCount: 0,
+        totalCount: 6,
+        hasFailed: false,
       };
     }
     if (!healthReport) {
       return {
-        label: "Pending",
-        tone: "muted" as const,
-        iconBg: "bg-[var(--uxf-bg-subtle)] border-[var(--uxf-border-strong)] text-[var(--uxf-text-secondary)]",
-        textCls: "text-[var(--uxf-text-primary)]",
-        sub: `Uptime: ${formatDurationSeconds(uptimeSeconds)}`,
+        label: "PENDING",
+        tone: "muted" as StatusTone,
+        healthyCount: 0,
+        totalCount: 6,
+        hasFailed: false,
       };
     }
 
-    const up = formatDurationSeconds(uptimeSeconds);
-    const cacheTag = healthCached ? "cached" : "live";
-    const summarySub = `${healthReport.healthy_count}/${healthReport.total_count} healthy · ${up !== "Unavailable" ? `up ${up}` : "uptime N/A"} · ${cacheTag}`;
-
     if (healthReport.overall_status === "passed") {
       return {
-        label: "Healthy",
-        tone: "green" as const,
-        iconBg: "bg-[var(--uxf-badge-passed-bg)] border-[var(--uxf-badge-passed-border)] text-[var(--uxf-accent-lime)]",
-        textCls: "text-[var(--uxf-accent-lime)]",
-        sub: summarySub,
+        label: "HEALTHY",
+        tone: "lime" as StatusTone,
+        healthyCount: healthReport.healthy_count,
+        totalCount: healthReport.total_count,
+        hasFailed: false,
       };
     }
     if (healthReport.overall_status === "failed") {
       return {
-        label: "Attention Needed",
-        tone: "red" as const,
-        iconBg: "bg-[var(--uxf-badge-fail-bg)] border-[var(--uxf-badge-fail-border)] text-[var(--uxf-accent-err-text)]",
-        textCls: "text-[var(--uxf-accent-err-text)]",
-        sub: summarySub,
+        label: "ATTENTION",
+        tone: "red" as StatusTone,
+        healthyCount: healthReport.healthy_count,
+        totalCount: healthReport.total_count,
+        hasFailed: true,
       };
     }
     return {
-      label: "Degraded",
-      tone: "amber" as const,
-      iconBg: "bg-[var(--uxf-badge-warn-bg)] border-[var(--uxf-badge-warn-border)] text-[var(--uxf-accent-warn-text)]",
-      textCls: "text-[var(--uxf-accent-warn-text)]",
-      sub: summarySub,
+      label: "DEGRADED",
+      tone: "amber" as StatusTone,
+      healthyCount: healthReport.healthy_count,
+      totalCount: healthReport.total_count,
+      hasFailed: false,
     };
-  }, [healthReport, healthRefreshing, healthCached, uptimeSeconds]);
+  }, [healthReport, healthRefreshing]);
 
   const cpuPct = telemetry?.ready ? Math.round(telemetry.cpu.utilizationPct) : null;
-  const cpuTemp = telemetry?.ready && telemetry.cpu.tempC !== null ? `${telemetry.cpu.tempC} °C` : null;
+  const cpuTemp =
+    telemetry?.ready && telemetry.cpu.tempC !== null
+      ? `${telemetry.cpu.tempC} °C`
+      : null;
   const cpuModel = systemInfo?.processorGraphics.cpuModel ?? "Detecting CPU...";
 
   let gpuName = systemInfo?.processorGraphics.discreteGpu ?? "Detecting GPU...";
@@ -219,7 +235,8 @@ export function OverviewTab({
     const g = telemetry.gpu;
     if (g.state === "active") {
       gpuName = `${gpuName} · ${g.tempC} °C`;
-      gpuMetricText = g.vramTotalMb > 0 ? `${g.vramUsedMb} MB` : `${g.utilizationPct}%`;
+      gpuMetricText =
+        g.vramTotalMb > 0 ? `${g.vramUsedMb} MB` : `${g.utilizationPct}%`;
       gpuFillPct =
         g.vramTotalMb > 0
           ? Math.min(100, Math.round((g.vramUsedMb / g.vramTotalMb) * 100))
@@ -256,7 +273,8 @@ export function OverviewTab({
       : systemInfo?.memoryStorage.rootFilesystem ?? "Unavailable";
 
   const laptopLabel =
-    systemInfo?.hardware.productModel && systemInfo.hardware.productModel !== "Unavailable"
+    systemInfo?.hardware.productModel &&
+    systemInfo.hardware.productModel !== "Unavailable"
       ? `${systemInfo.hardware.manufacturer !== "Unavailable" ? `${systemInfo.hardware.manufacturer} ` : ""}${systemInfo.hardware.productModel}`
       : healthReport?.hardware_model || "Linux System";
 
@@ -267,196 +285,243 @@ export function OverviewTab({
   const dkmsSub = subById("dkms");
   const daemonSub = subById("daemon_dbus");
 
-  const toneForSub = (
-    status: string | undefined
-  ): "green" | "blue" | "amber" | "red" | "muted" => {
-    if (status === "passed") return "green";
+  const toneForSub = (status: string | undefined): StatusTone => {
+    if (status === "passed") return "lime";
     if (status === "warning") return "amber";
     if (status === "failed") return "red";
-    if (status === "info") return "blue";
+    if (status === "info") return "cyan";
     return "muted";
   };
 
-  const updatePillState = useMemo(() => {
+  const updateState = useMemo(() => {
     if (updatesChecking && !updateResult) {
-      return { text: "Checking...", tone: "muted" as const };
+      return { text: "CHECKING", tone: "muted" as StatusTone };
     }
     if (!updateResult) {
-      return { text: `v${appVersion}`, tone: "blue" as const };
+      return {
+        text: `v${appVersion.replace(/^v/i, "")}`,
+        tone: "cyan" as StatusTone,
+      };
     }
     if (updateResult.error) {
-      return { text: "Offline", tone: "amber" as const };
+      return { text: "OFFLINE", tone: "amber" as StatusTone };
     }
     if (updateResult.update_available && updateResult.latest_version) {
-      return { text: `v${updateResult.latest_version}`, tone: "blue" as const };
+      return {
+        text: `v${updateResult.latest_version.replace(/^v/i, "")}`,
+        tone: "cyan" as StatusTone,
+      };
     }
     return {
-      text: `v${updateResult.current_version}`,
-      tone: "blue" as const,
+      text: `v${updateResult.current_version.replace(/^v/i, "")}`,
+      tone: "cyan" as StatusTone,
     };
   }, [updatesChecking, updateResult, appVersion]);
 
+  const powerBadge = resolvePowerModeBadge(powerProfile);
   const displayedActivity = activity.slice(0, 4);
+  const blockCount = Math.max(1, overallView.totalCount);
 
   return (
-    <div className="uxf-tab-fade grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.90fr)_minmax(0,1.10fr)]">
+    <div className="uxf-tab-fade grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] 2xl:gap-6">
       {/* Left Column */}
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4 2xl:gap-6">
         {/* Overall System Status Card */}
-        <section className="flex items-center gap-4 rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] px-5 py-4">
-          <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border ${overallView.iconBg}`}
-          >
-            {overallView.tone === "green" || overallView.tone === "muted" ? (
-              <StatusCircleCheckIcon className="h-6 w-6" />
-            ) : (
-              <StatusAlertIcon className="h-6 w-6" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-medium text-[var(--uxf-text-muted)]">
-              Overall System Status
+        <Panel className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 2xl:px-7 2xl:py-6">
+          <div className="flex min-w-0 items-center gap-4 2xl:gap-5">
+            <UxfMascot size={72} />
+
+            <div className="min-w-0">
+              <div className="uxf-label-micro">Overall Status</div>
+              <div
+                className={`mt-1 text-[32px] leading-none font-bold tracking-[0.04em] 2xl:text-[40px] ${STATUS_TEXT_COLOR[overallView.tone]}`}
+              >
+                {overallView.label}
+              </div>
             </div>
+
             <div
-              className={`mt-0.5 text-[28px] leading-tight font-bold tracking-tight ${overallView.textCls}`}
+              className="flex items-center gap-2 pt-3"
+              aria-label={`${overallView.healthyCount} of ${blockCount} subsystems healthy`}
             >
-              {overallView.label}
-            </div>
-            <div className="mt-1 truncate font-mono text-[12px] text-[var(--uxf-text-muted)]">
-              {overallView.sub}
+              {Array.from({ length: blockCount }, (_, idx) => {
+                const isFilled = idx < overallView.healthyCount;
+                let bg = "bg-[var(--uxf-segment-off)]";
+                if (isFilled) {
+                  bg =
+                    overallView.tone === "lime"
+                      ? "bg-[var(--uxf-accent-lime)]"
+                      : overallView.tone === "amber"
+                        ? "bg-[var(--uxf-accent-amber)]"
+                        : "bg-[var(--uxf-accent-red)]";
+                } else if (overallView.hasFailed) {
+                  bg = "bg-[var(--uxf-accent-red)]/35";
+                }
+                return (
+                  <span
+                    key={idx}
+                    aria-hidden="true"
+                    className={`h-8 w-4.5 rounded-none transition-colors duration-[var(--uxf-dur-panel)] xl:h-9 xl:w-5 ${bg}`}
+                  />
+                );
+              })}
             </div>
           </div>
-        </section>
+
+          {powerBadge && (
+            <div className="flex flex-col items-end text-right">
+              <span
+                className={`inline-flex items-center gap-2 border font-mono text-[11px] font-medium tracking-[0.08em] uppercase ${
+                  powerBadge.isHazard ? "py-0.5 pr-3 pl-0.5" : "px-3 py-1"
+                } ${powerBadge.className}`}
+              >
+                {powerBadge.isHazard && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      backgroundImage:
+                        "repeating-linear-gradient(135deg, #FFA51F 0 4px, #000000 4px 8px)",
+                    }}
+                    className="inline-block h-[22px] w-[22px] shrink-0"
+                  />
+                )}
+                <span>{powerBadge.label}</span>
+              </span>
+            </div>
+          )}
+        </Panel>
 
         {/* Hardware Summary Card */}
-        <section className="flex flex-1 flex-col rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-5">
-          <div className="mb-2.5 flex items-baseline justify-between gap-3">
-            <h2 className="text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)] whitespace-nowrap">
+        <Panel className="flex flex-1 flex-col p-5 2xl:p-7">
+          <div className="mb-3 flex items-baseline justify-between gap-3 2xl:mb-4">
+            <h2 className="whitespace-nowrap text-[18px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[20px]">
               Hardware Summary
             </h2>
-            <span className="truncate font-mono text-[12px] text-[var(--uxf-text-muted)]">
+            <span className="truncate font-mono text-[12.5px] text-[var(--uxf-text-muted)] xl:text-[13px]">
               {laptopLabel}
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between divide-y divide-[var(--uxf-border-divider)]">
+          <div className="flex flex-1 flex-col justify-evenly divide-y divide-[var(--uxf-border-divider)]">
             <HardwareSummaryRow
-              icon={<CpuChipIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[var(--uxf-text-secondary)]"
               title="CPU"
               detail={`${cpuModel}${cpuTemp ? ` · ${cpuTemp}` : ""}`}
               metricText={cpuPct !== null ? `${cpuPct}%` : "--"}
               fillPct={Math.max(cpuPct ? 4 : 0, cpuPct ?? 0)}
+              tone="amber"
             />
             <HardwareSummaryRow
-              icon={<GpuCardIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[var(--uxf-accent-lime)]"
               title="GPU"
               detail={gpuName}
               metricText={gpuMetricText}
               fillPct={Math.max(gpuFillPct > 0 ? 5 : 0, gpuFillPct)}
+              tone="lime"
             />
             <HardwareSummaryRow
-              icon={<RamStickIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[var(--uxf-accent-lime)]"
               title="Memory"
               detail={memDetail}
               metricText={memPct !== null ? `${memPct}%` : "--"}
               fillPct={memPct ?? 0}
+              tone="lime"
             />
             <HardwareSummaryRow
-              icon={<StorageDriveIcon className="h-[18px] w-[18px]" />}
-              iconTone="text-[var(--uxf-accent-blue)]"
               title="Storage"
               detail={diskDetail}
               metricText={diskPct !== null ? `${diskPct}%` : "--"}
               fillPct={diskPct ?? 0}
-              accentTone="blue"
+              tone="cyan"
             />
           </div>
-        </section>
+        </Panel>
       </div>
 
       {/* Right Column */}
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4 2xl:gap-6">
         {/* Services & Drivers Card */}
-        <section className="min-w-0 rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-4 sm:p-5">
-          <div className="mb-3.5 flex items-center justify-between gap-2">
-            <h2 className="whitespace-nowrap text-[16.5px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
+        <Panel className="min-w-0 p-5 2xl:p-7">
+          <div className="mb-3 flex items-center justify-between gap-2 2xl:mb-4">
+            <h2 className="whitespace-nowrap text-[18px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[20px]">
               Services & Drivers
             </h2>
             <button
               type="button"
               onClick={() => onNavigateTab("health")}
-              className="shrink-0 cursor-pointer whitespace-nowrap text-[12px] font-medium text-[var(--uxf-accent-sky)] transition-colors hover:opacity-80 focus:outline-none focus-visible:underline"
+              className="shrink-0 cursor-pointer whitespace-nowrap text-[13px] font-medium text-[var(--uxf-accent-cyan)] transition-colors duration-[var(--uxf-dur-micro)] hover:underline focus:outline-none focus-visible:underline"
             >
               View Diagnostics
             </button>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-            <ServicePill
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:gap-3.5">
+            <ServiceSubcard
               label="Acer ACPI"
-              statusText={acpiSub?.status_label ?? "Checking..."}
+              statusText={(acpiSub?.status_label ?? "Checking").toUpperCase()}
               tone={toneForSub(acpiSub?.status)}
             />
-            <ServicePill
+            <ServiceSubcard
               label="DKMS Module"
-              statusText={dkmsSub?.status_label ?? "Checking..."}
+              statusText={(dkmsSub?.status_label ?? "Checking").toUpperCase()}
               tone={toneForSub(dkmsSub?.status)}
             />
-            <ServicePill
+            <ServiceSubcard
               label="D-Bus Daemon"
-              statusText={daemonSub?.status_label ?? "Checking..."}
+              statusText={(daemonSub?.status_label ?? "Checking").toUpperCase()}
               tone={toneForSub(daemonSub?.status)}
             />
-            <ServicePill
+            <ServiceSubcard
               label="UXF Update"
-              statusText={updatePillState.text}
-              tone={updatePillState.tone}
+              statusText={updateState.text}
+              tone={updateState.tone}
             />
           </div>
-        </section>
+        </Panel>
 
         {/* Recent Activity Card */}
-        <section className="flex min-w-0 flex-1 flex-col rounded-2xl border border-[var(--uxf-border-card)] bg-[var(--uxf-bg-card)] shadow-[var(--uxf-card-shadow)] p-4 sm:p-5">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
+        <Panel className="flex min-w-0 flex-1 flex-col p-5 2xl:p-7">
+          <div className="mb-3 flex items-baseline justify-between gap-2 2xl:mb-4">
+            <h2 className="text-[18px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[20px]">
               Recent Activity
             </h2>
-            <span className="text-[12px] text-[var(--uxf-text-muted)]">Session Log</span>
+            <span className="font-mono text-[12px] text-[var(--uxf-text-muted)] xl:text-[13px]">
+              Session Log
+            </span>
           </div>
 
-          <div className="flex flex-1 flex-col divide-y divide-[var(--uxf-border-divider)]">
+          <div className="flex flex-1 flex-col justify-evenly divide-y divide-[var(--uxf-border-divider)]">
             {displayedActivity.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center py-6 text-[13px] text-[var(--uxf-text-muted)]">
+              <div className="flex flex-1 items-center justify-center py-8 text-[14px] text-[var(--uxf-text-muted)]">
                 Recording system events...
               </div>
             ) : (
               displayedActivity.map((item) => {
-                const dotTone =
+                const dotTone: StatusTone =
                   item.tone === "healthy"
-                    ? "green"
+                    ? "lime"
                     : item.tone === "info"
-                      ? "blue"
+                      ? "cyan"
                       : item.tone === "warning"
                         ? "amber"
                         : "red";
-                const timeText = item.timeLabel ?? formatRelativeTime(item.timestampMs);
+                const timeText = formatCompactActivityTime(
+                  item.timeLabel,
+                  item.timestampMs
+                );
                 return (
                   <div
                     key={item.id}
-                    className="flex items-start gap-3 py-2.5 first:pt-1 last:pb-0.5"
+                    className="flex items-baseline gap-4 py-2.5 first:pt-1 last:pb-1 2xl:gap-5 2xl:py-3.5"
                   >
-                    <div className="mt-1.5">
-                      <StatusDot tone={dotTone} />
-                    </div>
+                    <span
+                      className={`w-12 shrink-0 font-mono text-[12.5px] font-medium tabular-nums xl:text-[13px] ${STATUS_TEXT_COLOR[dotTone]}`}
+                    >
+                      {timeText}
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] leading-snug text-[var(--uxf-text-primary)]">
+                      <p className="text-[14px] leading-snug font-medium text-[var(--uxf-text-primary)] xl:text-[15px]">
                         {item.message}
                       </p>
-                      <p className="mt-1 font-mono text-[11.5px] text-[var(--uxf-text-dim)]">
-                        {timeText} · {item.source}
+                      <p className="mt-1 font-mono text-[12px] text-[var(--uxf-text-dim)]">
+                        {item.source}
                       </p>
                     </div>
                   </div>
@@ -464,7 +529,7 @@ export function OverviewTab({
               })
             )}
           </div>
-        </section>
+        </Panel>
       </div>
     </div>
   );

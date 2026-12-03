@@ -12,6 +12,7 @@ interface CpuTachometerProps {
   utilizationPct: number | null;
   tempC: number | null;
   accent?: PowerModeAccent;
+  expandedSpace?: boolean;
 }
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
@@ -46,6 +47,7 @@ export function CpuTachometer({
   utilizationPct,
   tempC,
   accent = "blue",
+  expandedSpace = false,
 }: CpuTachometerProps) {
   const { theme: uiTheme } = useTheme();
   const isLight = uiTheme === "light";
@@ -111,10 +113,15 @@ export function CpuTachometer({
   const subLabelFill = isLight ? "#6b7280" : "#94a3b8";
 
   return (
-    <div className="relative flex w-full flex-col items-center justify-center select-none">
+    <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden select-none">
       <svg
         viewBox="0 0 330 284"
-        className="h-auto w-full max-w-[520px] overflow-visible"
+        style={{
+          width: expandedSpace
+            ? "clamp(340px, 60vh, 720px)"
+            : "clamp(300px, 50vh, 620px)",
+        }}
+        className="h-auto max-h-full max-w-full transition-[width] duration-[180ms] ease-[var(--uxf-ease-out)]"
         role="img"
         aria-label={`CPU telemetry ${clockMhz ?? "--"} MHz, ${utilizationPct !== null ? Math.round(utilizationPct) : "--"}% utilization, ${tempC ?? "--"} degrees Celsius`}
       >
@@ -309,6 +316,7 @@ export function CpuTachometer({
               x={pos.x}
               y={pos.y}
               fill={scaleLabelFill}
+              fontFamily="var(--font-mono)"
               fontSize="11.5"
               fontWeight="600"
               textAnchor="middle"
@@ -353,8 +361,9 @@ export function CpuTachometer({
           x={cx}
           y="210"
           fill={cpuTextFill}
-          fontSize="13.5"
-          fontWeight="500"
+          fontFamily="var(--font-ui)"
+          fontSize="14"
+          fontWeight="600"
           letterSpacing="1.6"
           textAnchor="middle"
           dominantBaseline="central"
@@ -367,16 +376,16 @@ export function CpuTachometer({
           d={describeArc(cx, cy, 78, utilEnd, utilStart)}
           fill="none"
           stroke={utilTrackStroke}
-          strokeWidth="4.8"
-          strokeLinecap="round"
+          strokeWidth="5.2"
+          strokeLinecap="butt"
         />
         {utilFloat > 0.2 && (
           <path
             d={describeArc(cx, cy, 78, utilFillEnd, utilStart)}
             fill="none"
             stroke={theme.primary}
-            strokeWidth="4.8"
-            strokeLinecap="round"
+            strokeWidth="5.2"
+            strokeLinecap="butt"
             filter={`url(#${activeGlowId})`}
           />
         )}
@@ -384,7 +393,8 @@ export function CpuTachometer({
           x={cx}
           y="249"
           fill={primaryValFill}
-          fontSize="14.5"
+          fontFamily="var(--font-mono)"
+          fontSize="16"
           fontWeight="500"
           textAnchor="middle"
           style={{ fontVariantNumeric: "tabular-nums" }}
@@ -393,9 +403,11 @@ export function CpuTachometer({
         </text>
         <text
           x={cx}
-          y="266"
+          y="267"
           fill={subLabelFill}
-          fontSize="11"
+          fontFamily="var(--font-ui)"
+          fontSize="11.5"
+          fontWeight="500"
           textAnchor="middle"
         >
           Utilization
@@ -406,31 +418,35 @@ export function CpuTachometer({
           x="61"
           y="246"
           fill={primaryValFill}
-          fontSize="26"
-          fontWeight="300"
+          fontFamily="var(--font-mono)"
+          fontSize="25.5"
+          fontWeight="500"
           textAnchor="end"
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
           {displayClock !== null ? displayClock : "--"}
         </text>
         <text
-          x="64"
+          x="65"
           y="246"
           fill={unitFill}
-          fontSize="10.5"
+          fontFamily="var(--font-mono)"
+          fontSize="11.5"
           textAnchor="start"
         >
           MHz
         </text>
-        <g transform="translate(29, 263)" stroke={subLabelFill} fill="none">
+        <g transform="translate(27, 263)" stroke={subLabelFill} fill="none">
           <path d="M2 8a6 6 0 0 1 12 0" strokeWidth="1.2" />
           <path d="M8 8l3-3" strokeWidth="1.2" strokeLinecap="round" />
         </g>
         <text
           x="61"
-          y="271"
+          y="272"
           fill={subLabelFill}
-          fontSize="10.5"
+          fontFamily="var(--font-ui)"
+          fontSize="11.5"
+          fontWeight="500"
           textAnchor="middle"
         >
           Clock
@@ -441,8 +457,9 @@ export function CpuTachometer({
           x="291"
           y="246"
           fill={primaryValFill}
-          fontSize="26"
-          fontWeight="300"
+          fontFamily="var(--font-mono)"
+          fontSize="25.5"
+          fontWeight="500"
           textAnchor="end"
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
@@ -452,19 +469,22 @@ export function CpuTachometer({
           x="295"
           y="236"
           fill={unitFill}
-          fontSize="11"
+          fontFamily="var(--font-mono)"
+          fontSize="11.5"
           textAnchor="start"
         >
           °C
         </text>
-        <g transform="translate(244, 261)" stroke={subLabelFill} fill="none">
+        <g transform="translate(240, 262)" stroke={subLabelFill} fill="none">
           <path d="M5 2v7.2a2 2 0 1 0 2.5 0V2a1.25 1.25 0 0 0-2.5 0Z" strokeWidth="1.15" />
         </g>
         <text
           x="286"
-          y="271"
+          y="272"
           fill={subLabelFill}
-          fontSize="10.5"
+          fontFamily="var(--font-ui)"
+          fontSize="11.5"
+          fontWeight="500"
           textAnchor="middle"
         >
           Temperature

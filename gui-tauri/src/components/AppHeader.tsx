@@ -1,4 +1,4 @@
-import { type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTheme } from "../context/ThemeContext";
 import {
@@ -8,8 +8,10 @@ import {
   MinimizeIcon,
   MoonIcon,
   RestoreIcon,
+  SettingsGearIcon,
   SunIcon,
 } from "./NavIcons";
+import { SettingsModal } from "./SettingsModal";
 
 interface AppHeaderProps {
   sidebarCollapsed: boolean;
@@ -23,6 +25,7 @@ export function AppHeader({
   onToggleSidebar,
 }: AppHeaderProps) {
   const { theme, toggleTheme } = useTheme();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const isLight = theme === "light";
 
   const stopDragPropagation = (event: MouseEvent<HTMLElement>) => {
@@ -50,12 +53,12 @@ export function AppHeader({
   return (
     <header
       data-tauri-drag-region="deep"
-      className="relative z-30 flex h-10 shrink-0 items-center justify-between border-b border-[var(--uxf-border)] bg-[var(--uxf-bg-header)] select-none"
+      className="uxf-theme-surface relative z-30 flex h-11 shrink-0 items-center justify-between border-b border-[var(--uxf-border-divider)] bg-[var(--uxf-bg-header)] select-none"
     >
-      {/* Left slot aligned cleanly above the navigation rail */}
+      {/* Left slot aligned above the 92px navigation rail */}
       <div
-        className={`flex h-full shrink-0 items-center border-r border-[var(--uxf-border)] bg-[var(--uxf-bg-sidebar)] transition-[width] duration-150 ${
-          sidebarCollapsed ? "w-[88px] justify-center" : "w-52 justify-between px-3"
+        className={`flex h-full shrink-0 items-center bg-[var(--uxf-bg-sidebar)] transition-[width,background-color] duration-200 ease-[var(--uxf-ease-out)] ${
+          sidebarCollapsed ? "w-[92px] justify-center" : "w-56 justify-between px-4"
         }`}
       >
         <button
@@ -64,16 +67,16 @@ export function AppHeader({
           onClick={onToggleSidebar}
           aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!sidebarCollapsed}
-          title={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-          className="flex h-11 w-11 items-center justify-center rounded text-[var(--uxf-text-primary)] transition-all duration-100 hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-accent-lime)] active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
+          title={sidebarCollapsed ? "Expand navigation" : undefined}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-none text-[var(--uxf-text-primary)] transition-[background-color,color,transform] duration-[var(--uxf-dur-panel)] ease-[var(--uxf-ease-out)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--accent-text)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
         >
-          <MenuIcon className="h-9 w-9" />
+          <MenuIcon className="h-8 w-8" />
         </button>
 
         {!sidebarCollapsed && (
           <span
             data-tauri-drag-region="deep"
-            className="text-[11px] font-semibold tracking-[0.16em] text-[var(--uxf-text-dim)] uppercase"
+            className="uxf-label-micro text-[var(--uxf-text-dim)]"
           >
             UXF
           </span>
@@ -85,13 +88,35 @@ export function AppHeader({
         data-tauri-drag-region="deep"
         className="flex h-full flex-1 items-center justify-center px-4"
       >
-        <h1 className="pointer-events-none text-[13px] font-medium tracking-[0.04em] text-[var(--uxf-text-primary)]">
+        <h1 className="pointer-events-none text-[14px] font-medium tracking-[0.06em] text-[var(--uxf-text-primary)]">
           Control Center
         </h1>
       </div>
 
-      {/* Right Title Bar Controls: [Theme Switcher] | [Min] [Max/Restore] [Close] */}
-      <div className="flex h-full shrink-0 items-center gap-1 pr-2 pt-0.5">
+      {/* Right Title Bar Controls: [Settings] [Theme Switcher] | [Min] [Max/Restore] [Close] */}
+      <div className="flex h-full shrink-0 items-center gap-1.5 pr-2.5">
+        <button
+          type="button"
+          data-testid="settings-btn"
+          onMouseDown={stopDragPropagation}
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Settings"
+          aria-expanded={settingsOpen}
+          title={settingsOpen ? undefined : "Settings"}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-none border transition-[background-color,border-color,color,transform] duration-[var(--uxf-dur-panel)] ease-[var(--uxf-ease-out)] hover:border-[var(--accent)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--accent-text)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
+            settingsOpen
+              ? "border-[var(--accent)] text-[var(--accent-text)]"
+              : "border-[var(--uxf-border-strong)] text-[var(--uxf-text-muted)]"
+          }`}
+        >
+          <SettingsGearIcon className="h-[18px] w-[18px]" />
+        </button>
+
+        <SettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+        />
+
         <button
           type="button"
           data-testid="theme-switcher-btn"
@@ -108,22 +133,18 @@ export function AppHeader({
               ? "Light Mode (click to switch to Dark AMOLED)"
               : "Dark AMOLED Mode (click to switch to Light Mode)"
           }
-          className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded transition-colors duration-100 active:scale-[0.96] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000] ${
-            isLight
-              ? "text-amber-600 hover:bg-[var(--uxf-bg-hover)] hover:text-amber-700"
-              : "text-amber-300/90 hover:bg-[var(--uxf-bg-hover)] hover:text-[#FFC247]"
-          }`}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-none text-[var(--uxf-accent-amber)] transition-[background-color,color,transform] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] hover:bg-[var(--uxf-bg-hover)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--uxf-accent-amber)]"
         >
           {isLight ? (
-            <SunIcon className="h-3.5 w-3.5" />
+            <SunIcon className="h-4 w-4" />
           ) : (
-            <MoonIcon className="h-3.5 w-3.5" />
+            <MoonIcon className="h-4 w-4" />
           )}
         </button>
 
         <span
           aria-hidden="true"
-          className="mx-0.5 h-3.5 w-px bg-[var(--uxf-border)]"
+          className="mx-0.5 h-4 w-px bg-[var(--uxf-border)]"
         />
 
         <button
@@ -132,9 +153,9 @@ export function AppHeader({
           onClick={handleMinimize}
           aria-label="Minimize window"
           title="Minimize"
-          className="flex h-7 w-7 items-center justify-center rounded text-[var(--uxf-text-secondary)] transition-colors duration-100 hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-none text-[var(--uxf-text-secondary)] transition-[background-color,color,transform] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
         >
-          <MinimizeIcon className="h-3.5 w-3.5" />
+          <MinimizeIcon className="h-4 w-4" />
         </button>
 
         <button
@@ -143,12 +164,12 @@ export function AppHeader({
           onClick={handleToggleMaximize}
           aria-label={isMaximized ? "Restore window" : "Maximize window"}
           title={isMaximized ? "Restore" : "Maximize"}
-          className="flex h-7 w-7 items-center justify-center rounded text-[var(--uxf-text-secondary)] transition-colors duration-100 hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-none text-[var(--uxf-text-secondary)] transition-[background-color,color,transform] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
         >
           {isMaximized ? (
-            <RestoreIcon className="h-3.5 w-3.5" />
+            <RestoreIcon className="h-4 w-4" />
           ) : (
-            <MaximizeIcon className="h-3.5 w-3.5" />
+            <MaximizeIcon className="h-4 w-4" />
           )}
         </button>
 
@@ -158,9 +179,9 @@ export function AppHeader({
           onClick={handleClose}
           aria-label="Close window"
           title="Close"
-          className="flex h-7 w-7 items-center justify-center rounded text-[var(--uxf-text-secondary)] transition-colors duration-100 hover:bg-[#c42b1c]/85 hover:text-white active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-red-400"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-none text-[var(--uxf-text-secondary)] transition-[background-color,color,transform] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)] hover:bg-[var(--uxf-accent-red)] hover:text-white active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--uxf-accent-red)]"
         >
-          <CloseIcon className="h-3.5 w-3.5" />
+          <CloseIcon className="h-4 w-4" />
         </button>
       </div>
     </header>

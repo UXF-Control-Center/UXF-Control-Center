@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { useMascot } from "../context/MascotContext";
+import { useToast } from "../context/ToastContext";
 import type { KeyboardEffectMode, KeyboardState } from "../types/system";
 
 const KEYBOARD_EVENT = "keyboard-state-changed";
@@ -38,6 +40,13 @@ function makeQueue<T>(): SingleFlightQueue<T> {
 }
 
 export function useKeyboardBackend() {
+  const {
+    setWorriedCondition,
+    triggerHop,
+    triggerTransientError,
+    triggerWink,
+  } = useMascot();
+  const { showToast } = useToast();
   const [keyboard, setKeyboard] = useState<KeyboardState | null>(null);
   const [keyboardError, setKeyboardError] = useState<string | null>(null);
   const [draftColor, setDraftColor] = useState<[number, number, number] | null>(null);
@@ -57,6 +66,10 @@ export function useKeyboardBackend() {
     }
     setKeyboard(next);
     setKeyboardError(next.error);
+    setWorriedCondition(
+      "keyboard-daemon",
+      !next.daemonConnected || Boolean(next.error)
+    );
 
     if (!colorQueueRef.current.inFlight && !colorQueueRef.current.pending) {
       setDraftColor(null);
@@ -79,6 +92,7 @@ export function useKeyboardBackend() {
       } catch (err) {
         if (active) {
           setKeyboardError(err instanceof Error ? err.message : String(err));
+          setWorriedCondition("keyboard-daemon", true);
         }
       }
 
@@ -121,8 +135,31 @@ export function useKeyboardBackend() {
             commit: isCommit,
           });
           acceptServerState(next);
+          if (isCommit && next.daemonConnected && !next.error) {
+            triggerWink();
+            showToast({
+              tone: "lime",
+              kaomoji: "(｀・ω・´)",
+              message: "Colour set ho gaya!",
+            });
+          } else if (isCommit && (!next.daemonConnected || next.error)) {
+            triggerTransientError();
+            showToast({
+              tone: "red",
+              kaomoji: "(╥﹏╥)",
+              message: "Daemon band hai",
+            });
+          }
         } catch (err) {
           setKeyboardError(err instanceof Error ? err.message : String(err));
+          if (isCommit) {
+            triggerTransientError();
+            showToast({
+              tone: "red",
+              kaomoji: "(╥﹏╥)",
+              message: "Daemon band hai",
+            });
+          }
         } finally {
           queue.inFlight = false;
           const queued = queue.pending;
@@ -144,7 +181,7 @@ export function useKeyboardBackend() {
         void runNext(clamped, commit);
       }
     },
-    [acceptServerState]
+    [acceptServerState, showToast, triggerTransientError, triggerWink]
   );
 
   const setBrightnessRaw = useCallback(
@@ -162,8 +199,31 @@ export function useKeyboardBackend() {
             commit: isCommit,
           });
           acceptServerState(next);
+          if (isCommit && next.daemonConnected && !next.error) {
+            triggerHop();
+            showToast({
+              tone: "lime",
+              kaomoji: "(｀・ω・´)",
+              message: "Brightness set ho gayi!",
+            });
+          } else if (isCommit && (!next.daemonConnected || next.error)) {
+            triggerTransientError();
+            showToast({
+              tone: "red",
+              kaomoji: "(╥﹏╥)",
+              message: "Daemon band hai",
+            });
+          }
         } catch (err) {
           setKeyboardError(err instanceof Error ? err.message : String(err));
+          if (isCommit) {
+            triggerTransientError();
+            showToast({
+              tone: "red",
+              kaomoji: "(╥﹏╥)",
+              message: "Daemon band hai",
+            });
+          }
         } finally {
           queue.inFlight = false;
           const queued = queue.pending;
@@ -185,17 +245,41 @@ export function useKeyboardBackend() {
         void runNext(clamped, commit);
       }
     },
-    [acceptServerState]
+    [acceptServerState, showToast, triggerHop, triggerTransientError]
   );
 
   const toggleBacklight = useCallback(async () => {
     try {
       const next = await invoke<KeyboardState>("toggle_keyboard_backlight");
       acceptServerState(next);
+      if (next.daemonConnected && !next.error) {
+        triggerHop();
+        showToast({
+          tone: "lime",
+          kaomoji: "(｀・ω・´)",
+          message:
+            next.brightnessRaw > 0
+              ? "Keyboard backlight ON ho gayi!"
+              : "Keyboard backlight OFF ho gayi!",
+        });
+      } else {
+        triggerTransientError();
+        showToast({
+          tone: "red",
+          kaomoji: "(╥﹏╥)",
+          message: "Daemon band hai",
+        });
+      }
     } catch (err) {
       setKeyboardError(err instanceof Error ? err.message : String(err));
+      triggerTransientError();
+      showToast({
+        tone: "red",
+        kaomoji: "(╥﹏╥)",
+        message: "Daemon band hai",
+      });
     }
-  }, [acceptServerState]);
+  }, [acceptServerState, showToast, triggerHop, triggerTransientError]);
 
   const setBrightnessStep = useCallback(
     async (step: number) => {
@@ -213,11 +297,38 @@ export function useKeyboardBackend() {
           effect,
         });
         acceptServerState(next);
+        if (next.daemonConnected && !next.error) {
+          triggerWink();
+          const label =
+            effect === "static"
+              ? "Static"
+              : effect === "breathing"
+                ? "Breathing"
+                : "Rainbow";
+          showToast({
+            tone: "lime",
+            kaomoji: "(≧▽≦)",
+            message: `${label} effect set ho gaya!`,
+          });
+        } else {
+          triggerTransientError();
+          showToast({
+            tone: "red",
+            kaomoji: "(╥﹏╥)",
+            message: "Daemon band hai",
+          });
+        }
       } catch (err) {
         setKeyboardError(err instanceof Error ? err.message : String(err));
+        triggerTransientError();
+        showToast({
+          tone: "red",
+          kaomoji: "(╥﹏╥)",
+          message: "Daemon band hai",
+        });
       }
     },
-    [acceptServerState]
+    [acceptServerState, showToast, triggerTransientError, triggerWink]
   );
 
   const setSleepTimer = useCallback(
@@ -228,11 +339,34 @@ export function useKeyboardBackend() {
           seconds,
         });
         acceptServerState(next);
+        if (next.daemonConnected && !next.error) {
+          triggerHop();
+          showToast({
+            tone: "lime",
+            kaomoji: "(｀・ω・´)",
+            message: enabled
+              ? "Sleep timer enable ho gaya!"
+              : "Sleep timer disable ho gaya!",
+          });
+        } else {
+          triggerTransientError();
+          showToast({
+            tone: "red",
+            kaomoji: "(╥﹏╥)",
+            message: "Daemon band hai",
+          });
+        }
       } catch (err) {
         setKeyboardError(err instanceof Error ? err.message : String(err));
+        triggerTransientError();
+        showToast({
+          tone: "red",
+          kaomoji: "(╥﹏╥)",
+          message: "Daemon band hai",
+        });
       }
     },
-    [acceptServerState]
+    [acceptServerState, showToast, triggerHop, triggerTransientError]
   );
 
   const maxBrightness = Math.max(1, keyboard?.maxBrightness ?? 255);

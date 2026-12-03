@@ -7,7 +7,6 @@ interface MiniRadialGaugeProps {
   title: string;
   subtitle: string;
   numericValue?: { value: number | null; unit: string };
-  detailTitle?: string;
   warning?: boolean;
 }
 
@@ -38,7 +37,6 @@ export function MiniRadialGauge({
   title,
   subtitle,
   numericValue,
-  detailTitle,
   warning = false,
 }: MiniRadialGaugeProps) {
   const { theme } = useTheme();
@@ -75,44 +73,44 @@ export function MiniRadialGauge({
       ? "#f1f5f9"
       : isWarning
         ? "#fffbeb"
-        : "#f8fafc"
+        : "var(--uxf-gauge-outer)"
     : !isAvailable
       ? "#0a0c10"
       : isWarning
         ? "#2b1e06"
-        : "#090e06";
+        : "var(--uxf-gauge-outer)";
 
   const outerStroke = isLight
     ? !isAvailable
       ? "#cbd5e1"
       : isWarning
         ? "#E5A000"
-        : "#65a30d"
+        : "var(--uxf-gauge-stroke)"
     : !isAvailable
       ? "#374151"
       : isWarning
         ? "#E5A000"
-        : "#4b6816";
+        : "var(--uxf-gauge-stroke)";
 
   const trackStroke = isLight
     ? !isAvailable
       ? "#e5e7eb"
       : isWarning
         ? "#fde68a"
-        : "#e5e7eb"
+        : "var(--uxf-gauge-track)"
     : !isAvailable
       ? "#1f242d"
       : isWarning
         ? "#4D370D"
-        : "#21320e";
+        : "var(--uxf-gauge-track)";
 
   const sweepStroke = isLight
     ? isWarning
       ? "#E5A000"
-      : "#65a30d"
+      : "var(--uxf-gauge-sweep)"
     : isWarning
       ? "#E5A000"
-      : "#5a8216";
+      : "var(--uxf-gauge-sweep)";
 
   const innerFill = isLight ? "#ffffff" : "#000000";
   const innerStroke = isLight
@@ -120,33 +118,34 @@ export function MiniRadialGauge({
       ? "#cbd5e1"
       : isWarning
         ? "#D97706"
-        : "#65a30d"
+        : "var(--uxf-gauge-inner-stroke)"
     : !isAvailable
       ? "#374151"
       : isWarning
         ? "#B88000"
-        : "#486318";
+        : "var(--uxf-gauge-inner-stroke)";
 
   const needleStroke = isLight
     ? isWarning
       ? "#D97706"
-      : "#65a30d"
+      : "var(--uxf-gauge-needle)"
     : isWarning
       ? "#FFC247"
-      : "#9be000";
+      : "var(--uxf-gauge-needle)";
 
   const endpointTickStroke = isLight ? "#111827" : "#ffffff";
   const valFill = !isAvailable ? (isLight ? "#9ca3af" : "#6b7280") : isLight ? "#111827" : "#f1f5f9";
   const pctFill = !isAvailable ? (isLight ? "#9ca3af" : "#6b7280") : isLight ? "#4b5563" : "#cbd5e1";
 
   return (
-    <div
-      className="flex items-center gap-1.5 select-none"
-      title={detailTitle ?? `${title}: ${displaySubtitle}`}
-    >
+    <div className="flex min-w-0 items-center gap-2.5 select-none 2xl:gap-3.5">
       <svg
         viewBox="0 0 72 72"
-        className="h-[75px] w-[75px] shrink-0"
+        style={{
+          width: "clamp(62px, 9.2vh, 96px)",
+          height: "clamp(62px, 9.2vh, 96px)",
+        }}
+        className="shrink-0"
         role="img"
         aria-label={
           isAvailable
@@ -246,7 +245,8 @@ export function MiniRadialGauge({
           x={cx}
           y={cy - 2.5}
           fill={valFill}
-          fontSize="18.5"
+          fontFamily="var(--font-mono)"
+          fontSize="17"
           fontWeight="500"
           textAnchor="middle"
           dominantBaseline="central"
@@ -260,6 +260,7 @@ export function MiniRadialGauge({
           x={cx}
           y={cy + 12.5}
           fill={pctFill}
+          fontFamily="var(--font-mono)"
           fontSize="8.5"
           fontWeight="500"
           textAnchor="middle"
@@ -270,20 +271,20 @@ export function MiniRadialGauge({
 
       <div className="min-w-0 leading-snug">
         <div
-          className={`truncate text-[13px] font-normal transition-colors duration-200 ${
+          className={`truncate text-[13px] font-medium transition-colors duration-[var(--uxf-dur-micro)] 2xl:text-[15px] ${
             !isAvailable
               ? "text-[var(--uxf-text-dim)]"
               : isWarning
                 ? isLight
                   ? "text-[#92400E]"
-                  : "text-[#FFE299]"
+                  : "text-[var(--uxf-accent-amber)]"
                 : "text-[var(--uxf-text-secondary)]"
           }`}
         >
           {title}
         </div>
         <div
-          className={`mt-0.5 truncate text-[13px] font-medium tracking-tight tabular-nums transition-colors duration-200 ${
+          className={`mt-0.5 truncate font-mono text-[12.5px] font-medium tracking-tight tabular-nums transition-colors duration-[var(--uxf-dur-micro)] 2xl:text-[14.5px] ${
             !isAvailable
               ? "text-[var(--uxf-text-dim)]"
               : isWarning

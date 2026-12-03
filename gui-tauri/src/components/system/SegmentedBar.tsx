@@ -1,5 +1,6 @@
 import {
   useRef,
+  useState,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -24,19 +25,19 @@ export function SegmentedBar({
   const activeCount = disabled ? 0 : Math.round((clamped / 100) * segments);
 
   return (
-    <div className={`space-y-1.5 ${disabled ? "opacity-60" : ""}`}>
-      <div className="flex w-full items-center justify-between text-[13.5px]">
+    <div className={`space-y-2 ${disabled ? "opacity-60" : ""}`}>
+      <div className="flex w-full items-center justify-between text-[14.5px] xl:text-[15.5px]">
         <span
-          className={
+          className={`font-medium ${
             disabled
               ? "text-[var(--uxf-text-dim)]"
               : "text-[var(--uxf-text-secondary)]"
-          }
+          }`}
         >
           {label}
         </span>
         <span
-          className={`tabular-nums ${
+          className={`font-mono text-[13px] tabular-nums xl:text-[14.5px] ${
             disabled
               ? "text-[var(--uxf-text-dim)]"
               : "text-[var(--uxf-text-primary)]"
@@ -46,7 +47,7 @@ export function SegmentedBar({
         </span>
       </div>
       <div
-        className={`flex h-2.5 w-full items-center gap-[1.5px] rounded-none border bg-[var(--uxf-segment-track)] px-0.5 py-0.5 ${
+        className={`flex h-3 w-full items-center gap-[2px] rounded-none border bg-[var(--uxf-segment-track)] px-0.5 py-0.5 xl:h-3.5 ${
           disabled ? "border-[var(--uxf-border)]" : "border-[var(--uxf-border-card)]"
         }`}
         aria-label={`${label}: ${valueText}`}
@@ -56,7 +57,7 @@ export function SegmentedBar({
           return (
             <span
               key={i}
-              className={`h-full flex-1 ${
+              className={`h-full flex-1 rounded-none transition-colors duration-[var(--uxf-dur-micro)] ${
                 lit
                   ? "bg-[var(--uxf-accent-lime)]"
                   : "bg-[var(--uxf-segment-off)]"
@@ -85,7 +86,6 @@ interface ConfigSliderRowProps {
   ariaMax?: number;
   ariaValueNow?: number;
   ariaValueText?: string;
-  tooltip?: string;
   onChange?: (nextPercent: number, commit: boolean) => void;
 }
 
@@ -105,12 +105,12 @@ export function ConfigSliderRow({
   ariaMax = 100,
   ariaValueNow,
   ariaValueText,
-  tooltip,
   onChange,
 }: ConfigSliderRowProps) {
   const tone = trackVariant ?? (mutedTrack ? "muted" : "active");
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const clamped = Math.max(0, Math.min(100, percent));
   const activeCount = disabled ? 0 : Math.round((clamped / 100) * segments);
@@ -137,6 +137,7 @@ export function ConfigSliderRow({
     }
     event.preventDefault();
     draggingRef.current = true;
+    setIsDragging(true);
     event.currentTarget.setPointerCapture(event.pointerId);
     onChange?.(percentFromClientX(event.clientX), false);
   };
@@ -153,6 +154,7 @@ export function ConfigSliderRow({
       return;
     }
     draggingRef.current = false;
+    setIsDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -164,6 +166,7 @@ export function ConfigSliderRow({
       return;
     }
     draggingRef.current = false;
+    setIsDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -208,10 +211,9 @@ export function ConfigSliderRow({
       className={`select-none ${
         disabled ? "pointer-events-none cursor-not-allowed opacity-65" : ""
       }`}
-      title={tooltip ?? (disabled ? `${label} — Unavailable` : label)}
     >
       <div
-        className={`flex items-center gap-1.5 text-[13.5px] ${
+        className={`flex items-center gap-2 text-[14.5px] font-medium xl:text-[15.5px] ${
           disabled
             ? "text-[var(--uxf-text-dim)]"
             : "text-[var(--uxf-text-primary)]"
@@ -229,7 +231,7 @@ export function ConfigSliderRow({
         <span>{label}</span>
         {valueText && (
           <span
-            className={`ml-auto truncate text-[11px] font-normal tabular-nums ${
+            className={`ml-auto truncate font-mono text-[12px] font-normal tabular-nums xl:text-[13px] ${
               disabled
                 ? "text-[var(--uxf-text-dim)]"
                 : tone === "muted"
@@ -245,7 +247,7 @@ export function ConfigSliderRow({
       </div>
 
       <div
-        className={`mt-1 flex items-center justify-between text-[11px] font-medium tabular-nums ${
+        className={`mt-1.5 flex items-center justify-between font-mono text-[11px] font-medium tabular-nums xl:text-[11.5px] ${
           disabled
             ? "text-[var(--uxf-text-dim)]"
             : "text-[var(--uxf-text-primary)]"
@@ -272,12 +274,12 @@ export function ConfigSliderRow({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         onKeyDown={handleKeyDown}
-        className={`relative mt-0.5 pb-[7px] touch-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${
+        className={`relative mt-1 pb-[9px] touch-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
           isInteractive ? "cursor-ew-resize" : "cursor-not-allowed"
         }`}
       >
         <div
-          className={`flex h-[10px] items-center gap-[1.5px] rounded-none border bg-[var(--uxf-segment-track)] px-0.5 py-[1px] ${
+          className={`flex h-3 items-center gap-[2px] rounded-none border bg-[var(--uxf-segment-track)] px-0.5 py-[2px] xl:h-3.5 ${
             disabled ? "border-[var(--uxf-border)]" : "border-[var(--uxf-border-card)]"
           }`}
         >
@@ -286,14 +288,14 @@ export function ConfigSliderRow({
             return (
               <span
                 key={i}
-                className={`h-[6px] flex-1 ${
+                className={`h-full flex-1 rounded-none ${
                   disabled
                     ? "bg-[var(--uxf-segment-disabled)]"
                     : lit
                       ? tone === "muted"
                         ? "bg-[var(--uxf-text-dim)]/75"
                         : tone === "standby"
-                          ? "bg-[#E5A000]/80"
+                          ? "bg-[var(--uxf-accent-amber)]"
                           : "bg-[var(--uxf-accent-lime)]"
                       : "bg-[var(--uxf-segment-off)]"
                 }`}
@@ -306,12 +308,16 @@ export function ConfigSliderRow({
         <span
           aria-hidden="true"
           style={{
-            left: `clamp(0px, calc(${disabled ? 0 : clamped}% - 4px), calc(100% - 8px))`,
+            left: `clamp(0px, calc(${disabled ? 0 : clamped}% - 4.5px), calc(100% - 9px))`,
             borderBottomColor: disabled
               ? "var(--uxf-text-dim)"
               : "var(--uxf-slider-pointer)",
           }}
-          className="absolute bottom-0 h-0 w-0 border-x-[4px] border-b-[6px] border-x-transparent"
+          className={`absolute bottom-0 h-0 w-0 border-x-[4.5px] border-b-[7px] border-x-transparent ${
+            isDragging
+              ? ""
+              : "transition-[left] duration-[var(--uxf-dur-micro)] ease-[var(--uxf-ease-out)]"
+          }`}
         />
       </div>
     </div>

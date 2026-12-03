@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useMascot } from "../context/MascotContext";
+import { useToast } from "../context/ToastContext";
 import type {
   FanStatus,
   SystemIdentity,
@@ -19,12 +21,15 @@ export interface FanFeedback {
 }
 
 export function useSystemBackend(isActive = true) {
+  const { setWorriedCondition, triggerHop, triggerTransientError } = useMascot();
+  const { showToast } = useToast();
   const [identity, setIdentity] = useState<SystemIdentity | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
   const [fanStatus, setFanStatus] = useState<FanStatus>(DEFAULT_FAN_STATUS);
   const [fanPending, setFanPending] = useState(false);
   const [fanFeedback, setFanFeedback] = useState<FanFeedback | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
+  const [polledOnce, setPolledOnce] = useState(false);
 
   const inFlightRef = useRef(false);
   const identityResolvedRef = useRef(false);
@@ -58,6 +63,7 @@ export function useSystemBackend(isActive = true) {
       ]);
       setTelemetry(snapshot);
       setFanStatus(fan);
+      setPolledOnce(true);
       if (refreshedIdentity) {
         setIdentity(refreshedIdentity);
         if (
@@ -70,6 +76,7 @@ export function useSystemBackend(isActive = true) {
       setBackendError(null);
     } catch (err) {
       setBackendError(err instanceof Error ? err.message : String(err));
+      setPolledOnce(true);
     } finally {
       inFlightRef.current = false;
     }
@@ -122,12 +129,26 @@ export function useSystemBackend(isActive = true) {
     };
   }, [isActive, pollBackend]);
 
+  useEffect(() => {
+    if (!polledOnce && !backendError) return;
+    setWorriedCondition("daemon", Boolean(backendError) || !fanStatus.daemonConnected);
+  }, [backendError, fanStatus.daemonConnected, polledOnce, setWorriedCondition]);
+
   const selectFanMode = useCallback(
     async (mode: "auto" | "max") => {
       setFanPending(true);
       try {
         const confirmed = await invoke<FanStatus>("set_fan_mode", { mode });
         setFanStatus(confirmed);
+        triggerHop();
+        showToast({
+          tone: "lime",
+          kaomoji: confirmed.mode === "max" ? "(≧▽≦)" : "(｀・ω・´)",
+          message:
+            confirmed.mode === "max"
+              ? "Max fan speed lag gayi!"
+              : "Auto fan mode set ho gaya!",
+        });
         showFeedback({
           ok: true,
           message:
@@ -137,6 +158,12 @@ export function useSystemBackend(isActive = true) {
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        triggerTransientError();
+        showToast({
+          tone: "red",
+          kaomoji: "(╥﹏╥)",
+          message: "Daemon band hai",
+        });
         showFeedback({
           ok: false,
           message: msg,
@@ -151,7 +178,7 @@ export function useSystemBackend(isActive = true) {
         setFanPending(false);
       }
     },
-    [showFeedback]
+    [showFeedback, showToast, triggerHop, triggerTransientError]
   );
 
   return {

@@ -342,34 +342,34 @@ export function getPowerPillClassName(params: {
   if (!available || !supported) {
     if (id === "balanced" && !available) {
       return uiTheme === "light"
-        ? "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#d1d5db] bg-[#f8fafc] px-3.5 py-0.5 text-[#6b7280] opacity-60"
-        : "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#1f2630] bg-[#000000] px-3.5 py-0.5 text-[#757e8c] opacity-55";
+        ? "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#d1d5db] bg-[#f8fafc] px-4 py-1 text-[13px] text-[#6b7280] opacity-60 xl:px-5 xl:py-1.5 xl:text-[13.5px]"
+        : "pointer-events-none -skew-x-12 cursor-not-allowed border border-[#1f2630] bg-[#000000] px-4 py-1 text-[13px] text-[#757e8c] opacity-55 xl:px-5 xl:py-1.5 xl:text-[13.5px]";
     }
     return uiTheme === "light"
-      ? "pointer-events-none -skew-x-12 cursor-not-allowed px-3.5 py-0.5 text-[#9ca3af] opacity-60"
-      : "pointer-events-none -skew-x-12 cursor-not-allowed px-3.5 py-0.5 text-[#757e8c] opacity-45";
+      ? "pointer-events-none -skew-x-12 cursor-not-allowed px-4 py-1 text-[13px] text-[#9ca3af] opacity-60 xl:px-5 xl:py-1.5 xl:text-[13.5px]"
+      : "pointer-events-none -skew-x-12 cursor-not-allowed px-4 py-1 text-[13px] text-[#757e8c] opacity-45 xl:px-5 xl:py-1.5 xl:text-[13.5px]";
   }
 
   if (isActive) {
     if (id === "performance") {
       if (isDegradedPerformance) {
         return uiTheme === "light"
-          ? "-skew-x-12 border border-[#D97706] bg-[#FEF3C7] px-3.5 py-0.5 font-medium text-[#92400E] shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000]"
-          : "-skew-x-12 border border-[#E5A000]/70 bg-[#3A2A0A] px-3.5 py-0.5 font-medium text-[#FFC247] shadow-[0_0_12px_rgba(229,160,0,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247]";
+          ? "-skew-x-12 border border-[#D97706] bg-[#FEF3C7] px-4 py-1 text-[13px] font-medium text-[#92400E] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000] xl:px-5 xl:py-1.5 xl:text-[13.5px]"
+          : "-skew-x-12 border border-[#E5A000]/70 bg-[#3A2A0A] px-4 py-1 text-[13px] font-medium text-[#FFC247] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247] xl:px-5 xl:py-1.5 xl:text-[13.5px]";
       }
       return uiTheme === "light"
-        ? "-skew-x-12 bg-[#E5A000] px-3.5 py-0.5 font-semibold text-white shadow-[0_2px_10px_rgba(229,160,0,0.32)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000]"
-        : "-skew-x-12 bg-[#E5A000] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(229,160,0,0.45)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247]";
+        ? "-skew-x-12 bg-[#E5A000] px-4 py-1 text-[13px] font-semibold text-white transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5A000] xl:px-5 xl:py-1.5 xl:text-[13.5px]"
+        : "-skew-x-12 bg-[#E5A000] px-4 py-1 text-[13px] font-semibold text-[#0a0c10] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#FFC247] xl:px-5 xl:py-1.5 xl:text-[13.5px]";
     }
     if (id === "balanced") {
       return uiTheme === "light"
-        ? "-skew-x-12 bg-[#0284c7] px-3.5 py-0.5 font-semibold text-white shadow-[0_2px_10px_rgba(2,132,199,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#0284c7]"
-        : "-skew-x-12 bg-[#00b8ff] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(0,184,255,0.4)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]";
+        ? "-skew-x-12 bg-[#0284c7] px-4 py-1 text-[13px] font-semibold text-white transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#0284c7] xl:px-5 xl:py-1.5 xl:text-[13.5px]"
+        : "-skew-x-12 bg-[#00b8ff] px-4 py-1 text-[13px] font-semibold text-[#0a0c10] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] xl:px-5 xl:py-1.5 xl:text-[13.5px]";
     }
     if (id === "power-saver") {
       return uiTheme === "light"
-        ? "-skew-x-12 bg-[#16a34a] px-3.5 py-0.5 font-semibold text-white shadow-[0_2px_10px_rgba(22,163,74,0.28)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#16a34a]"
-        : "-skew-x-12 bg-[#4ade80] px-3.5 py-0.5 font-medium text-[#0a0c10] shadow-[0_0_14px_rgba(74,222,128,0.38)] transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#86efac]";
+        ? "-skew-x-12 bg-[#16a34a] px-4 py-1 text-[13px] font-semibold text-white transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#16a34a] xl:px-5 xl:py-1.5 xl:text-[13.5px]"
+        : "-skew-x-12 bg-[#4ade80] px-4 py-1 text-[13px] font-semibold text-[#0a0c10] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#86efac] xl:px-5 xl:py-1.5 xl:text-[13.5px]";
     }
   }
 
@@ -390,7 +390,7 @@ export function getPowerPillClassName(params: {
           ? "text-[#94a3b8] hover:bg-[#00d8ff]/10 hover:text-[#7dd3fc]"
           : "text-[#94a3b8] hover:bg-[#4ade80]/12 hover:text-[#86efac]";
 
-  return `-skew-x-12 cursor-pointer px-3.5 py-0.5 font-medium transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] ${hoverClass}`;
+  return `-skew-x-12 cursor-pointer px-4 py-1 text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[var(--uxf-ease-out)] active:translate-y-px focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] xl:px-5 xl:py-1.5 xl:text-[13.5px] ${hoverClass}`;
 }
 
 export function updateThresholdWarningState(

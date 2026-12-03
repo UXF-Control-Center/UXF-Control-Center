@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { useMascot } from "../context/MascotContext";
+import { useToast } from "../context/ToastContext";
 import type { DesktopControlsState } from "../types/system";
 
 const DESKTOP_CONTROLS_EVENT = "desktop-controls-changed";
 
 interface ControlFlightSlot {
   inFlight: boolean;
-  pendingVal: number | null;
+  pendingVal: { value: number; commit: boolean } | null;
 }
 
 function makeSlot(): ControlFlightSlot {
@@ -18,6 +20,8 @@ function makeSlot(): ControlFlightSlot {
 }
 
 export function useDesktopControls() {
+  const { triggerHop, triggerTransientError } = useMascot();
+  const { showToast } = useToast();
   const [controls, setControls] = useState<DesktopControlsState | null>(null);
   const [controlsError, setControlsError] = useState<string | null>(null);
 
@@ -87,25 +91,43 @@ export function useDesktopControls() {
     (
       slot: ControlFlightSlot,
       value: number,
+      commit: boolean,
+      label: string,
       setDraft: (v: number | null) => void,
       sender: (v: number) => Promise<DesktopControlsState>
     ) => {
       setDraft(value);
 
-      const sendValue = async (target: number) => {
+      const sendValue = async (target: number, isCommit: boolean) => {
         slot.inFlight = true;
         try {
           const updated = await sender(target);
           setControls(updated);
           setControlsError(null);
+          if (isCommit) {
+            triggerHop();
+            showToast({
+              tone: "lime",
+              kaomoji: "(｀・ω・´)",
+              message: `${label} set ho gaya!`,
+            });
+          }
         } catch (err) {
           setControlsError(err instanceof Error ? err.message : String(err));
+          if (isCommit) {
+            triggerTransientError();
+            showToast({
+              tone: "red",
+              kaomoji: "(╥﹏╥)",
+              message: `${label} change nahi hua`,
+            });
+          }
         } finally {
           slot.inFlight = false;
           const queued = slot.pendingVal;
           slot.pendingVal = null;
           if (queued !== null) {
-            void sendValue(queued);
+            void sendValue(queued.value, queued.commit);
           } else {
             setDraft(null);
           }
@@ -113,20 +135,25 @@ export function useDesktopControls() {
       };
 
       if (slot.inFlight) {
-        slot.pendingVal = value;
+        slot.pendingVal = {
+          value,
+          commit: Boolean(slot.pendingVal?.commit) || commit,
+        };
       } else {
-        void sendValue(value);
+        void sendValue(value, commit);
       }
     },
-    []
+    [showToast, triggerHop, triggerTransientError]
   );
 
   const setBrightnessPercent = useCallback(
-    (percent: number, _commit = false) => {
+    (percent: number, commit = false) => {
       const clamped = Math.max(0, Math.min(100, Math.round(percent)));
       dispatchSingleFlight(
         brightnessSlotRef.current,
         clamped,
+        commit,
+        "Screen brightness",
         setBrightnessDraft,
         (val) =>
           invoke<DesktopControlsState>("set_screen_brightness", {
@@ -138,12 +165,14 @@ export function useDesktopControls() {
   );
 
   const setBlueLightLevel = useCallback(
-    (level: number, _commit = false) => {
+    (level: number, commit = false) => {
       const clamped =
         Math.round(Math.max(0, Math.min(10, level)) * 100) / 100;
       dispatchSingleFlight(
         blueLightSlotRef.current,
         clamped,
+        commit,
+        "Blue Light filter",
         setBlueLightDraft,
         (val) =>
           invoke<DesktopControlsState>("set_blue_light_filter", { level: val })
@@ -153,11 +182,13 @@ export function useDesktopControls() {
   );
 
   const setVolumePercent = useCallback(
-    (percent: number, _commit = false) => {
+    (percent: number, commit = false) => {
       const clamped = Math.max(0, Math.min(100, Math.round(percent)));
       dispatchSingleFlight(
         volumeSlotRef.current,
         clamped,
+        commit,
+        "Volume",
         setVolumeDraft,
         (val) =>
           invoke<DesktopControlsState>("set_system_volume", { percent: val })

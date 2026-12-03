@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Panel } from "../ui";
 
 interface KeyCapDef {
   label: string;
@@ -122,31 +123,31 @@ function renderKeyIcon(icon: KeyCapDef["icon"]) {
   switch (icon) {
     case "backspace":
       return (
-        <svg viewBox="0 0 18 10" className="h-2.5 w-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 18 10" className="h-3 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M16 5H3M6 2L2.5 5 6 8" />
         </svg>
       );
     case "enter":
       return (
-        <svg viewBox="0 0 18 12" className="h-3 w-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 18 12" className="h-3.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M15 2v5H3.5M6.5 4.2L3 7l3.5 2.8" />
         </svg>
       );
     case "menu":
       return (
-        <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.2">
-          <rect x="2" y="1.5" width="8" height="9" rx="0.8" />
+        <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.2">
+          <rect x="2" y="1.5" width="8" height="9" />
           <path d="M4 4.2h4M4 6.2h4M4 8.2h2.5" strokeLinecap="round" />
         </svg>
       );
     case "up":
-      return <span className="text-[7px] leading-none">▲</span>;
+      return <span className="text-[8px] leading-none">▲</span>;
     case "down":
-      return <span className="text-[7px] leading-none">▼</span>;
+      return <span className="text-[8px] leading-none">▼</span>;
     case "left":
-      return <span className="text-[7px] leading-none">◀</span>;
+      return <span className="text-[8px] leading-none">◀</span>;
     case "right":
-      return <span className="text-[7px] leading-none">▶</span>;
+      return <span className="text-[8px] leading-none">▶</span>;
     default:
       return null;
   }
@@ -166,24 +167,27 @@ function renderKeyContent(key: KeyCapDef, compactFn = false) {
   }
   if (key.secondary) {
     return (
-      <span className="flex flex-col items-center justify-center leading-[1.05]">
-        <span className="text-[7px] opacity-85">{key.secondary}</span>
-        <span className="text-[8.5px]">{key.label}</span>
+      <span className="flex flex-col items-center justify-center leading-[1.06]">
+        <span className="text-[7.5px] opacity-85 xl:text-[8.5px]">{key.secondary}</span>
+        <span className="text-[9px] xl:text-[10.5px]">{key.label}</span>
       </span>
     );
   }
   const textClass = compactFn
-    ? "text-[7px] font-medium tracking-tight"
+    ? "text-[7.5px] font-medium tracking-tight xl:text-[9px]"
     : key.label === "SUP"
-      ? "text-[7.5px] font-semibold tracking-tight"
+      ? "text-[8px] font-semibold tracking-tight xl:text-[9.5px]"
       : key.label.length > 3
-        ? "text-[7.5px] font-medium tracking-tight"
-        : "text-[9px] font-medium";
+        ? "text-[8px] font-medium tracking-tight xl:text-[9.5px]"
+        : "text-[9.5px] font-medium xl:text-[11px]";
   return <span className={textClass}>{key.label}</span>;
 }
 
 const KEY_BASE_CLASS =
-  "relative flex select-none items-center overflow-hidden rounded-[2.5px] border";
+  "relative flex select-none items-center overflow-hidden rounded-none border";
+
+const KEY_HEIGHT_CLASS = "h-[33px] lg:h-[38px] xl:h-[45px] 2xl:h-[50px]";
+const FN_HEIGHT_CLASS = "h-[20px] lg:h-[23px] xl:h-[27px] 2xl:h-[30px]";
 
 function renderKey(
   keyId: string,
@@ -200,7 +204,7 @@ function renderKey(
         ...style,
       }}
       className={`${KEY_BASE_CLASS} ${
-        key.alignLeft ? "justify-start px-1.5" : "justify-center px-0.5"
+        key.alignLeft ? "justify-start px-1.5 xl:px-2" : "justify-center px-0.5"
       } ${extraClass}`}
     >
       {renderKeyContent(key, compactFn)}
@@ -213,29 +217,26 @@ function renderKey(
  */
 export function KeyboardPreview() {
   return (
-    <div
-      aria-label="Visual backlit laptop keyboard preview"
-      className="relative mx-auto w-full max-w-[620px] overflow-hidden rounded-[5px] border border-[var(--uxf-kbd-tray-border)] bg-[var(--uxf-kbd-tray-bg)] p-2"
-      style={{
-        boxShadow: "var(--uxf-kbd-wrap-shadow, 0 10px 28px rgba(0, 0, 0, 0.65))",
-      }}
-    >
-      <div className="flex items-stretch gap-1.5">
+    <Panel className="mx-auto w-full max-w-[980px] overflow-visible p-2.5 lg:p-3.5 xl:max-w-[1120px] xl:p-4">
+      <div
+        aria-label="Visual backlit laptop keyboard preview"
+        className="flex items-stretch gap-2 xl:gap-2.5"
+      >
         {/* Left Main Block (~15u proportional width) */}
-        <div className="flex flex-[15] flex-col gap-[3px]">
-          <div className="grid grid-cols-16 gap-[3px]">
+        <div className="flex min-w-0 flex-[15] flex-col gap-[3.5px] xl:gap-[4.5px]">
+          <div className="grid grid-cols-16 gap-[3.5px] xl:gap-[4.5px]">
             {MAIN_FN_ROW.map((k, idx) =>
-              renderKey(`mfn-${idx}`, k, "h-[19px]", undefined, true)
+              renderKey(`mfn-${idx}`, k, FN_HEIGHT_CLASS, undefined, true)
             )}
           </div>
 
           {MAIN_BODY_ROWS.map((row, rIdx) => (
-            <div key={`mrow-${rIdx}`} className="flex gap-[3px]">
+            <div key={`mrow-${rIdx}`} className="flex gap-[3.5px] xl:gap-[4.5px]">
               {row.map((k, cIdx) =>
                 renderKey(
                   `m-${rIdx}-${cIdx}`,
                   k,
-                  "h-[31px] min-w-0",
+                  `${KEY_HEIGHT_CLASS} min-w-0`,
                   { flexGrow: k.span ?? 1, flexBasis: 0 }
                 )
               )}
@@ -244,40 +245,40 @@ export function KeyboardPreview() {
         </div>
 
         {/* Right Numpad Block (~4u proportional width) */}
-        <div className="flex flex-[4] flex-col gap-[3px]">
-          <div className="grid grid-cols-4 gap-[3px]">
+        <div className="flex min-w-0 flex-[4] flex-col gap-[3.5px] xl:gap-[4.5px]">
+          <div className="grid grid-cols-4 gap-[3.5px] xl:gap-[4.5px]">
             {NUMPAD_FN_ROW.map((k, idx) =>
-              renderKey(`nfn-${idx}`, k, "h-[19px]", undefined, true)
+              renderKey(`nfn-${idx}`, k, FN_HEIGHT_CLASS, undefined, true)
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-[3px]">
+          <div className="grid grid-cols-4 gap-[3.5px] xl:gap-[4.5px]">
             {NUMPAD_ROW_2.map((k, idx) =>
-              renderKey(`nr2-${idx}`, k, "h-[31px]")
+              renderKey(`nr2-${idx}`, k, KEY_HEIGHT_CLASS)
             )}
           </div>
 
-          <div className="grid grid-cols-4 grid-rows-2 gap-[3px] h-[65px]">
-            {renderKey("n-7", { label: "7" }, "h-full")}
-            {renderKey("n-8", { label: "8" }, "h-full")}
-            {renderKey("n-9", { label: "9" }, "h-full")}
+          <div className="grid grid-cols-4 grid-rows-2 gap-[3.5px] xl:gap-[4.5px]">
+            {renderKey("n-7", { label: "7" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-8", { label: "8" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-9", { label: "9" }, KEY_HEIGHT_CLASS)}
             {renderKey("n-plus", { label: "+" }, "row-span-2 h-full")}
-            {renderKey("n-4", { label: "4" }, "h-full")}
-            {renderKey("n-5", { label: "5" }, "h-full")}
-            {renderKey("n-6", { label: "6" }, "h-full")}
+            {renderKey("n-4", { label: "4" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-5", { label: "5" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-6", { label: "6" }, KEY_HEIGHT_CLASS)}
           </div>
 
-          <div className="grid grid-cols-4 grid-rows-2 gap-[3px] h-[65px]">
-            {renderKey("n-1", { label: "1" }, "h-full")}
-            {renderKey("n-2", { label: "2" }, "h-full")}
-            {renderKey("n-3", { label: "3" }, "h-full")}
+          <div className="grid grid-cols-4 grid-rows-2 gap-[3.5px] xl:gap-[4.5px]">
+            {renderKey("n-1", { label: "1" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-2", { label: "2" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-3", { label: "3" }, KEY_HEIGHT_CLASS)}
             {renderKey("n-ent", { label: "Enter" }, "row-span-2 h-full")}
-            {renderKey("n-right", { label: "→", icon: "right" }, "h-full")}
-            {renderKey("n-0", { label: "0" }, "h-full")}
-            {renderKey("n-dot", { label: "." }, "h-full")}
+            {renderKey("n-right", { label: "→", icon: "right" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-0", { label: "0" }, KEY_HEIGHT_CLASS)}
+            {renderKey("n-dot", { label: "." }, KEY_HEIGHT_CLASS)}
           </div>
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }

@@ -35,6 +35,7 @@ target/
 Cargo.lock
 !gui/Cargo.lock
 !daemon/Cargo.lock
+!gui-tauri/src-tauri/Cargo.lock
 
 # IDE
 .vscode/

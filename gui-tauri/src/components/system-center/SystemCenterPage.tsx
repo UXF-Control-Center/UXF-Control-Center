@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { SYSTEM_CENTER_TABS, type SystemCenterTabId } from "../../types/navigation";
+import { usePowerProfiles } from "../../hooks/usePowerProfiles";
 import { useSystemCenter } from "../../hooks/useSystemCenter";
+import { Button, StatusDot, Tab, TabGroup } from "../ui";
 import { ArrowLeftIcon } from "./SystemCenterIcons";
 import { OverviewTab } from "./OverviewTab";
 import { HealthTab } from "./HealthTab";
@@ -32,7 +34,6 @@ export function SystemCenterPage({
 
   const {
     telemetry,
-    uptimeSeconds,
     healthReport,
     healthCached,
     healthRefreshing,
@@ -49,73 +50,64 @@ export function SystemCenterPage({
     activity,
   } = useSystemCenter(appVersion, activeTab);
 
-  return (
-    <div ref={containerRef} className="flex min-h-full w-full min-w-0 flex-col bg-[var(--uxf-bg-app)]">
-      {/* Persistent System Center Header Bar with Centered Pill Navigation */}
-      <div className="sticky top-0 z-20 border-b border-[var(--uxf-border)] bg-[var(--uxf-bg-app)] px-4 py-3 lg:px-6">
-        <div className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-2">
-          {/* Left: Return to Dashboard + Title */}
-          <div className="flex shrink-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onBackToDashboard}
-              title="Return to Dashboard"
-              aria-label="Return to Dashboard"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--uxf-border)] bg-[var(--uxf-bg-elevated)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--uxf-text-muted)] transition-colors hover:border-[var(--uxf-border-strong)] hover:bg-[var(--uxf-bg-hover)] hover:text-[var(--uxf-text-primary)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff]"
-            >
-              <ArrowLeftIcon className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Dashboard</span>
-            </button>
+  const { powerProfile } = usePowerProfiles();
 
-            <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-[var(--uxf-text-primary)]">
-              UXF System Center
+  return (
+    <div
+      ref={containerRef}
+      className="uxf-theme-surface flex min-h-full w-full min-w-0 flex-col bg-[var(--uxf-bg-app)]"
+    >
+      {/* Persistent System Center Header Bar */}
+      <div className="uxf-theme-surface sticky top-0 z-20 border-b border-[var(--uxf-border-divider)] bg-[var(--uxf-bg-app)] px-5 py-4 lg:px-8 xl:px-10">
+        <div className="mx-auto flex w-full max-w-[1640px] flex-wrap items-center justify-between gap-3">
+          {/* Left: Return to Dashboard + Title */}
+          <div className="flex shrink-0 items-center gap-4">
+            <Button
+              variant="default"
+              size="md"
+              onClick={onBackToDashboard}
+              aria-label="Return to Dashboard"
+              className="text-[var(--uxf-text-muted)]"
+            >
+              <ArrowLeftIcon className="h-4 w-4" />
+              <span>Dashboard</span>
+            </Button>
+
+            <span className="whitespace-nowrap text-[20px] font-semibold tracking-tight text-[var(--uxf-text-primary)] xl:text-[22px]">
+              System Center
             </span>
           </div>
 
-          {/* Center: 5-Section Persistent Pill Navigation */}
-          <nav
-            aria-label="System Center sections"
-            className="flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--uxf-border)] bg-[var(--uxf-bg-pill-container)] p-1"
-          >
-            {SYSTEM_CENTER_TABS.map((tab) => {
-              const isSelected = tab.id === activeTab;
-              const showHealthDot =
-                tab.id === "health" && healthReport?.overall_status === "failed";
-              const showWarnDot =
-                tab.id === "health" && healthReport?.overall_status === "warning";
-              const showUpdateDot =
-                tab.id === "updates" && Boolean(updateResult?.update_available);
+          {/* Right/Center: Segmented Sharp Tabs + Version */}
+          <div className="flex flex-wrap items-center gap-4 xl:gap-5">
+            <TabGroup label="System Center sections">
+              {SYSTEM_CENTER_TABS.map((tab) => {
+                const isSelected = tab.id === activeTab;
+                const showHealthErr =
+                  tab.id === "health" && healthReport?.overall_status === "failed";
+                const showHealthWarn =
+                  tab.id === "health" && healthReport?.overall_status === "warning";
+                const showUpdateDot =
+                  tab.id === "updates" && Boolean(updateResult?.update_available);
 
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onSelectTab(tab.id)}
-                  aria-current={isSelected ? "page" : undefined}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-medium transition-all duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00d8ff] xl:px-4 xl:py-1.5 xl:text-[12.5px] ${
-                    isSelected
-                      ? "bg-[var(--uxf-bg-pill-active)] font-semibold text-[var(--uxf-text-primary)] shadow-xs"
-                      : "text-[var(--uxf-text-muted)] hover:text-[var(--uxf-text-primary)]"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {showHealthDot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                  )}
-                  {showWarnDot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                  )}
-                  {showUpdateDot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--uxf-accent-sky)]" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                return (
+                  <Tab
+                    key={tab.id}
+                    active={isSelected}
+                    onClick={() => onSelectTab(tab.id)}
+                    aria-current={isSelected ? "page" : undefined}
+                    className="gap-1.5 whitespace-nowrap px-4 py-2 text-[12.5px] xl:px-5 xl:text-[13.5px]"
+                  >
+                    <span>{tab.label}</span>
+                    {showHealthErr && <StatusDot tone="red" />}
+                    {showHealthWarn && <StatusDot tone="amber" />}
+                    {showUpdateDot && <StatusDot tone="cyan" />}
+                  </Tab>
+                );
+              })}
+            </TabGroup>
 
-          {/* Right: Version tag */}
-          <div className="hidden shrink-0 justify-end sm:flex">
-            <span className="font-mono text-[11px] text-[var(--uxf-text-dim)]">
+            <span className="hidden font-mono text-[12px] text-[var(--uxf-text-muted)] sm:inline xl:text-[13px]">
               v{appVersion.replace(/^v/i, "")}
             </span>
           </div>
@@ -123,11 +115,11 @@ export function SystemCenterPage({
       </div>
 
       {/* Main Content Area */}
-      <div className="mx-auto w-full max-w-[1160px] flex-1 px-4 py-4 lg:px-6 lg:py-5">
+      <div className="mx-auto flex w-full max-w-[1640px] flex-1 flex-col px-5 py-5 lg:px-8 lg:py-6 xl:px-10 xl:py-7">
         {activeTab === "overview" && (
           <OverviewTab
+            key="overview"
             appVersion={appVersion}
-            uptimeSeconds={uptimeSeconds}
             telemetry={telemetry}
             healthReport={healthReport}
             healthCached={healthCached}
@@ -136,12 +128,14 @@ export function SystemCenterPage({
             updatesChecking={updatesChecking}
             systemInfo={systemInfo}
             activity={activity}
+            powerProfile={powerProfile}
             onNavigateTab={onSelectTab}
           />
         )}
 
         {activeTab === "health" && (
           <HealthTab
+            key="health"
             report={healthReport}
             cached={healthCached}
             refreshing={healthRefreshing}
@@ -153,6 +147,7 @@ export function SystemCenterPage({
 
         {activeTab === "updates" && (
           <UpdatesTab
+            key="updates"
             appVersion={appVersion}
             updateResult={updateResult}
             cached={updatesCached}
@@ -164,6 +159,7 @@ export function SystemCenterPage({
 
         {activeTab === "system-info" && (
           <SystemInfoTab
+            key="system-info"
             info={systemInfo}
             loading={systemInfoLoading}
             appVersion={appVersion}
@@ -172,6 +168,7 @@ export function SystemCenterPage({
 
         {activeTab === "about" && (
           <AboutTab
+            key="about"
             appVersion={appVersion}
             healthReport={healthReport}
             systemInfo={systemInfo}

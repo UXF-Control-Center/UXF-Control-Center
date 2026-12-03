@@ -1,16 +1,24 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppHeader } from "./components/AppHeader";
 import { ResizeHandles } from "./components/ResizeHandles";
 import { Sidebar } from "./components/Sidebar";
+import { SplashScreen } from "./components/SplashScreen";
 import { UpdateNotificationModal } from "./components/UpdateNotificationModal";
 import { ViewPlaceholder } from "./components/ViewPlaceholder";
 import { KeyboardPage } from "./components/keyboard/KeyboardPage";
 import { SystemDashboard } from "./components/system/SystemDashboard";
 import { SystemCenterPage } from "./components/system-center/SystemCenterPage";
+import { useMascot } from "./context/MascotContext";
 import { useUpdateChecker } from "./hooks/useUpdateChecker";
+import { hasSystemHealthFailure } from "./utils/mascotState";
+import type {
+  CachedHealthEnvelope,
+  SystemCenterOverviewSnapshot,
+} from "./types/health";
 import {
   DEFAULT_SECTION,
   NAV_SECTIONS,
@@ -18,7 +26,22 @@ import {
   type SystemCenterTabId,
 } from "./types/navigation";
 
+const SPLASH_SESSION_KEY = "uxf_splash_shown";
+
+function readSessionSplashPending(enabled: boolean): boolean {
+  if (!enabled) return false;
+  try {
+    return window.sessionStorage.getItem(SPLASH_SESSION_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
 export function App() {
+  const { showSplashScreen, setWorriedCondition } = useMascot();
+  const [showSplash, setShowSplash] = useState<boolean>(() =>
+    readSessionSplashPending(showSplashScreen)
+  );
   const [activeSectionId, setActiveSectionId] =
     useState<NavSectionId>(DEFAULT_SECTION);
   const [systemCenterTab, setSystemCenterTab] =
@@ -29,6 +52,19 @@ export function App() {
   const [appVersion, setAppVersion] = useState("2.0.2-6");
 
   const { updateInfo, showPopup, dismissPopup } = useUpdateChecker(appVersion);
+
+  const dismissSplash = (openHealthDetails = false) => {
+    try {
+      window.sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+    setShowSplash(false);
+    if (openHealthDetails) {
+      setActiveSectionId("system-center");
+      setSystemCenterTab("health");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -95,10 +131,45 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    let unlistenHealth: UnlistenFn | undefined;
+
+    const syncHealthEnvelope = (env: CachedHealthEnvelope | null | undefined) => {
+      if (!active || !env?.report) return;
+      setWorriedCondition("health", hasSystemHealthFailure(env.report));
+    };
+
+    const initGlobalStatus = async () => {
+      const ov = await invoke<SystemCenterOverviewSnapshot>(
+        "get_system_center_overview"
+      ).catch(() => null);
+      if (active && ov) {
+        syncHealthEnvelope(ov.health);
+      }
+      try {
+        unlistenHealth = await listen<CachedHealthEnvelope>(
+          "system-health-updated",
+          (ev) => syncHealthEnvelope(ev.payload)
+        );
+      } catch {
+        // ignore outside Tauri runtime
+      }
+    };
+
+    void initGlobalStatus();
+
+    return () => {
+      active = false;
+      unlistenHealth?.();
+    };
+  }, [setWorriedCondition]);
+
+  useEffect(() => {
     let unmounted = false;
     const runCaptureSequence = async () => {
       const isCapture = await invoke<boolean>("get_capture_mode").catch(() => false);
       if (!isCapture) return;
+      dismissSplash(false);
 
       const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -164,7 +235,7 @@ export function App() {
       className={`flex h-screen w-screen flex-col overflow-hidden bg-[var(--uxf-bg-app)] text-[var(--uxf-text-primary)] select-none ${
         isMaximized
           ? "rounded-none border-0"
-          : "rounded-xl border border-[var(--uxf-border-card)]"
+          : "rounded-none border border-[var(--uxf-border-card)]"
       }`}
     >
       <ResizeHandles disabled={isMaximized} />
@@ -183,24 +254,36 @@ export function App() {
           onSelect={handleSelectSection}
         />
 
-        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--uxf-bg-app)] select-none">
-          {/* Keep System and LED Keyboard dashboards persistently mounted for 0ms instant switching */}
+        <main
+          className={`uxf-theme-surface min-w-0 flex-1 bg-[var(--uxf-bg-app)] select-none ${
+            isSystemActive
+              ? "overflow-hidden"
+              : "overflow-x-hidden overflow-y-auto"
+          }`}
+        >
+          {/* Keep System and LED Keyboard dashboards persistently mounted for 0ms switching while re-triggering CSS enter transitions */}
           <div
-            className={isSystemActive ? "h-full min-w-0 w-full" : "hidden"}
+            className={
+              isSystemActive
+                ? "uxf-page-enter h-full min-h-0 w-full min-w-0 overflow-hidden"
+                : "hidden"
+            }
             aria-hidden={!isSystemActive}
           >
             <SystemDashboard isActive={isSystemActive} />
           </div>
 
           <div
-            className={isKeyboardActive ? "h-full min-w-0 w-full" : "hidden"}
+            className={
+              isKeyboardActive ? "uxf-page-enter h-full min-w-0 w-full" : "hidden"
+            }
             aria-hidden={!isKeyboardActive}
           >
             <KeyboardPage isActive={isKeyboardActive} />
           </div>
 
           {activeSectionId === "system-center" && (
-            <div className="uxf-tab-fade h-full min-w-0 w-full">
+            <div className="uxf-page-enter h-full min-w-0 w-full">
               <SystemCenterPage
                 appVersion={appVersion}
                 activeTab={systemCenterTab}
@@ -213,7 +296,10 @@ export function App() {
           {activeSectionId !== "system" &&
             activeSectionId !== "keyboard" &&
             activeSectionId !== "system-center" && (
-              <div className="uxf-tab-fade h-full p-5 sm:p-7">
+              <div
+                key={activeSectionId}
+                className="uxf-page-enter h-full p-6 sm:p-8 xl:p-10"
+              >
                 <ViewPlaceholder section={activePlaceholderSection} />
               </div>
             )}
@@ -224,6 +310,14 @@ export function App() {
         <UpdateNotificationModal
           updateInfo={updateInfo}
           onDismiss={dismissPopup}
+        />
+      )}
+
+      {showSplash && (
+        <SplashScreen
+          appVersion={appVersion}
+          onComplete={() => dismissSplash(false)}
+          onViewDetails={() => dismissSplash(true)}
         />
       )}
     </div>

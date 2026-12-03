@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-accent="lime">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,6 +11,16 @@
           var mode = saved === "light" || saved === "dark" ? saved : "dark";
           document.documentElement.setAttribute("data-theme", mode);
           document.documentElement.style.colorScheme = mode;
+
+          var savedAccent = window.localStorage.getItem("uxf_accent_theme");
+          var accent =
+            savedAccent === "lime" ||
+            savedAccent === "pink" ||
+            savedAccent === "synthwave" ||
+            savedAccent === "cyan"
+              ? savedAccent
+              : "lime";
+          document.documentElement.setAttribute("data-accent", accent);
         } catch (e) {}
       })();
     </script>
