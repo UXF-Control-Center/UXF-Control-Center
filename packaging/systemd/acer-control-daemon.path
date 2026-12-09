@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch /dev/acer_io for Acer Control Daemon
+After=systemd-modules-load.service systemd-udevd.service
+
+[Path]
+PathExists=/dev/acer_io
+Unit=acer-control-daemon.service
+
+[Install]
+WantedBy=multi-user.target

@@ -83,6 +83,119 @@ pub struct UpdateCheckResult {
     pub error: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DkmsState {
+    Installed,
+    Built,
+    Registered,
+    MissingBuild,
+    BuildFailure,
+    NotRegistered,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServiceUnitState {
+    Active,
+    Inactive,
+    Failed,
+    Unknown,
+}
+
+/// Checks `/proc/modules` using exact first-column module name matching.
+pub fn is_module_loaded(proc_modules: &str, module_name: &str) -> bool {
+    proc_modules
+        .lines()
+        .any(|line| line.split_whitespace().next() == Some(module_name))
+}
+
+/// Checks whether a kernel module (`.ko`, `.ko.xz`, `.ko.zst`, `.ko.gz`) exists under `/lib/modules/<kernel>`.
+pub fn is_module_installed_in_root(modules_root: &Path, kernel: &str, module_name: &str) -> bool {
+    let kdir = modules_root.join(kernel);
+    let subdirs = ["extra", "weak-updates", "updates/dkms", "kernel/lib", "updates"];
+    let exts = [".ko", ".ko.xz", ".ko.zst", ".ko.gz"];
+    for subdir in subdirs {
+        for ext in exts {
+            if kdir.join(subdir).join(format!("{module_name}{ext}")).exists() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Parses `dkms status` stdout/stderr into distinct lifecycle states without conflating registration with build/install.
+pub fn parse_dkms_status(
+    stdout: &str,
+    stderr: &str,
+    uname: &str,
+    dkms_dir_built: bool,
+) -> DkmsState {
+    let combined = format!("{stdout}\n{stderr}");
+    let lower = combined.to_ascii_lowercase();
+
+    if lower.contains("broken")
+        || lower.contains("missing the module source directory")
+        || lower.contains("error!")
+        || lower.contains("build failed")
+    {
+        return DkmsState::BuildFailure;
+    }
+
+    let trimmed = stdout.trim();
+    if trimmed.is_empty() {
+        return if dkms_dir_built {
+            DkmsState::Installed
+        } else {
+            DkmsState::NotRegistered
+        };
+    }
+
+    let installed_for_running = trimmed
+        .lines()
+        .any(|l| l.contains(uname) && l.to_ascii_lowercase().contains("installed"));
+    if installed_for_running {
+        return DkmsState::Installed;
+    }
+
+    let built_for_running = trimmed
+        .lines()
+        .any(|l| l.contains(uname) && l.to_ascii_lowercase().contains("built"));
+    if built_for_running {
+        return DkmsState::Built;
+    }
+
+    let has_other_kernel_build = trimmed.lines().any(|l| {
+        let ll = l.to_ascii_lowercase();
+        ll.contains("installed") || ll.contains("built")
+    });
+    if has_other_kernel_build {
+        return DkmsState::MissingBuild;
+    }
+
+    if lower.contains("added") || !trimmed.is_empty() {
+        return DkmsState::Registered;
+    }
+
+    DkmsState::Unknown
+}
+
+pub fn parse_service_states(stdout: &str, expected_count: usize) -> Vec<ServiceUnitState> {
+    let mut out: Vec<ServiceUnitState> = stdout
+        .lines()
+        .map(|l| match l.trim() {
+            "active" => ServiceUnitState::Active,
+            "failed" => ServiceUnitState::Failed,
+            "inactive" | "deactivating" => ServiceUnitState::Inactive,
+            _ => ServiceUnitState::Unknown,
+        })
+        .collect();
+    while out.len() < expected_count {
+        out.push(ServiceUnitState::Unknown);
+    }
+    out
+}
+
 pub fn check_system_health() -> SystemHealthReport {
     let scan_started_ms = now_ms();
 
@@ -104,10 +217,18 @@ pub fn check_system_health() -> SystemHealthReport {
 
     let (uname, _) = kernel_uname_info();
     let modules_out = fs::read_to_string("/proc/modules").unwrap_or_default();
-    let acer_keyboard_loaded = modules_out.contains("acer_keyboard");
-    let acer_acpi_loaded = modules_out.contains("acer_acpi");
-    let acer_io_loaded = modules_out.contains("acer_io");
-    let acer_wmi_loaded = modules_out.contains("acer_wmi");
+    let acer_keyboard_loaded = is_module_loaded(&modules_out, "acer_keyboard");
+    let acer_acpi_loaded = is_module_loaded(&modules_out, "acer_acpi");
+    let acer_io_loaded = is_module_loaded(&modules_out, "acer_io");
+    let acer_wmi_loaded = is_module_loaded(&modules_out, "acer_wmi");
+
+    let modules_root = Path::new("/lib/modules");
+    let acer_keyboard_installed =
+        is_module_installed_in_root(modules_root, &uname, "acer_keyboard");
+    let acer_acpi_installed = is_module_installed_in_root(modules_root, &uname, "acer_acpi");
+    let acer_io_installed = is_module_installed_in_root(modules_root, &uname, "acer_io");
+    let all_required_installed =
+        acer_keyboard_installed && acer_acpi_installed && acer_io_installed;
 
     let dev_io = Path::new("/dev/acer_io");
     let dev_exists = dev_io.exists();
@@ -297,7 +418,7 @@ pub fn check_system_health() -> SystemHealthReport {
     });
 
     let (acpi_status, acpi_label, acpi_desc, mod_summary, mod_detail, mod_repair) =
-        if acer_keyboard_loaded && (acer_acpi_loaded || acer_io_loaded || acer_wmi_loaded) && dev_rw {
+        if acer_keyboard_loaded && acer_acpi_loaded && acer_io_loaded && dev_rw {
             let iface_str = resolved_iface.as_deref().unwrap_or("acer_acpi");
             let drv_ver_line = drv_ver_probe
                 .as_deref()
@@ -308,17 +429,22 @@ pub fn check_system_health() -> SystemHealthReport {
                 "Active",
                 format!("{iface_str} thermal telemetry and /dev/acer_io interface responding."),
                 format!("Kernel drivers active ({iface_str})"),
-                format!("Kernel: {uname}\nModules loaded: acer_keyboard, acer_acpi ({acer_acpi_loaded}), acer_io ({acer_io_loaded}), acer_wmi ({acer_wmi_loaded})\nActive IOCTL interface: {iface_str}{drv_ver_line}"),
+                format!("Kernel: {uname}\nModules loaded: acer_keyboard, acer_acpi, acer_io (acer_wmi: {acer_wmi_loaded})\nActive IOCTL interface: {iface_str}{drv_ver_line}"),
                 None,
             )
-        } else if acer_keyboard_loaded && dev_exists && !dev_rw {
+        } else if acer_keyboard_loaded
+            && (acer_acpi_loaded || acer_wmi_loaded)
+            && acer_io_loaded
+            && dev_exists
+            && !dev_rw
+        {
             overall_warning = true;
             (
                 HealthStatus::Warning,
                 "Restricted",
                 "/dev/acer_io exists but current user lacks write permissions.".into(),
                 "Driver loaded with restricted device node permissions".into(),
-                format!("Kernel: {uname}\nAdd user to acercontrol group: sudo usermod -aG acercontrol $USER"),
+                format!("Kernel: {uname}\nRequires admin confirmation: add user to 'acercontrol' group (sudo usermod -aG acercontrol $USER) and re-login."),
                 Some("sudo usermod -aG acercontrol $USER".into()),
             )
         } else if !is_acer {
@@ -330,15 +456,29 @@ pub fn check_system_health() -> SystemHealthReport {
                 format!("Kernel: {uname}\nNo Acer platform EC interface detected."),
                 None,
             )
+        } else if all_required_installed {
+            overall_failed = true;
+            (
+                HealthStatus::Failed,
+                "Not Loaded",
+                "Acer kernel modules are installed for this kernel, but not loaded.".into(),
+                "Kernel modules installed but not loaded".into(),
+                format!(
+                    "Kernel: {uname}\nLoaded: acer_keyboard ({acer_keyboard_loaded}), acer_acpi ({acer_acpi_loaded}), acer_io ({acer_io_loaded})\nInstalled: true\nRequires admin confirmation: load signed modules with `sudo modprobe acer_keyboard acer_acpi acer_io`."
+                ),
+                Some("sudo modprobe acer_keyboard acer_acpi acer_io".into()),
+            )
         } else {
             overall_failed = true;
             (
                 HealthStatus::Failed,
                 "Offline",
-                "Required Acer kernel modules or /dev/acer_io not responding.".into(),
-                "Kernel modules not loaded".into(),
-                format!("Kernel: {uname}\nacer_keyboard ({acer_keyboard_loaded}), acer_acpi ({acer_acpi_loaded}), acer_io ({acer_io_loaded})\nRun: sudo modprobe acer_keyboard acer_acpi acer_io"),
-                Some("sudo modprobe acer_keyboard acer_acpi acer_io".into()),
+                "Required Acer kernel modules are not installed for the running kernel.".into(),
+                "Kernel modules missing for running kernel".into(),
+                format!(
+                    "Kernel: {uname}\nLoaded: acer_keyboard ({acer_keyboard_loaded}), acer_acpi ({acer_acpi_loaded}), acer_io ({acer_io_loaded})\nInstalled in /lib/modules/{uname}: acer_keyboard ({acer_keyboard_installed}), acer_acpi ({acer_acpi_installed}), acer_io ({acer_io_installed})\nRepair DKMS first so signed modules are built for {uname} before loading."
+                ),
+                None,
             )
         };
 
@@ -366,53 +506,94 @@ pub fn check_system_health() -> SystemHealthReport {
     let (dkms_status, dkms_label, dkms_desc, dkms_sum, dkms_det, dkms_repair) = match dkms_opt {
         Some(out) => {
             let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            let built_for_running = stdout.lines().any(|l| l.contains(&uname) && l.contains("installed"))
-                || (stdout.contains("installed") && dkms_dir_built);
-
-            if built_for_running {
-                (
-                    HealthStatus::Passed,
-                    "Loaded",
-                    format!("acer-keyboard v0.1.1 built and installed for {uname}."),
-                    "DKMS driver installed for active kernel".into(),
-                    stdout,
-                    None,
-                )
-            } else if stdout.contains("installed") {
-                overall_warning = true;
-                (
-                    HealthStatus::Warning,
-                    "Partial",
-                    format!("DKMS registered, but module not built specifically for {uname}."),
-                    "DKMS build missing for running kernel".into(),
-                    stdout,
-                    Some("sudo dkms autoinstall".into()),
-                )
-            } else if !stdout.is_empty() {
-                overall_warning = true;
-                (
-                    HealthStatus::Warning,
-                    "Registered",
-                    "DKMS source registered; compilation required for active kernel.".into(),
-                    "DKMS module not built".into(),
-                    stdout,
-                    Some("sudo dkms autoinstall".into()),
-                )
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            let detail = if stderr.is_empty() {
+                stdout.clone()
+            } else if stdout.is_empty() {
+                stderr.clone()
             } else {
-                overall_failed = true;
-                (
-                    HealthStatus::Failed,
-                    "Missing",
-                    "acer-keyboard driver not registered in DKMS.".into(),
-                    "DKMS registration missing".into(),
-                    "Run: sudo dkms add -m acer-keyboard -v 0.1.1 && sudo dkms install -m acer-keyboard -v 0.1.1".into(),
-                    Some("sudo dkms add -m acer-keyboard -v 0.1.1 && sudo dkms autoinstall".into()),
-                )
+                format!("{stdout}\n{stderr}")
+            };
+            match parse_dkms_status(&stdout, &stderr, &uname, dkms_dir_built) {
+                DkmsState::Installed => (
+                    HealthStatus::Passed,
+                    "Installed",
+                    format!("acer-keyboard DKMS module built and installed for {uname}."),
+                    "DKMS driver installed for active kernel".into(),
+                    detail,
+                    None,
+                ),
+                DkmsState::Built => {
+                    overall_warning = true;
+                    (
+                        HealthStatus::Warning,
+                        "Built",
+                        format!("DKMS module built for {uname}, but not installed to /lib/modules."),
+                        "DKMS module built but not installed".into(),
+                        detail,
+                        Some(format!("sudo dkms install -m acer-keyboard -v 0.1.1 -k {uname}")),
+                    )
+                }
+                DkmsState::MissingBuild => {
+                    overall_warning = true;
+                    (
+                        HealthStatus::Warning,
+                        "Missing Build",
+                        format!("DKMS registered, but module not built for running kernel {uname}."),
+                        "DKMS build missing for running kernel".into(),
+                        detail,
+                        Some(format!("sudo dkms autoinstall -k {uname}")),
+                    )
+                }
+                DkmsState::Registered => {
+                    overall_warning = true;
+                    (
+                        HealthStatus::Warning,
+                        "Registered",
+                        "DKMS source registered; compilation required for active kernel.".into(),
+                        "DKMS module not built".into(),
+                        detail,
+                        Some(format!("sudo dkms autoinstall -k {uname}")),
+                    )
+                }
+                DkmsState::BuildFailure => {
+                    overall_failed = true;
+                    (
+                        HealthStatus::Failed,
+                        "Broken",
+                        "DKMS entry for acer-keyboard is broken or missing its source tree.".into(),
+                        "DKMS state broken / build failure".into(),
+                        format!("{detail}\nRequires admin confirmation before repairing DKMS registration or rebuilding."),
+                        None,
+                    )
+                }
+                DkmsState::NotRegistered => {
+                    overall_failed = true;
+                    (
+                        HealthStatus::Failed,
+                        "Missing",
+                        "acer-keyboard driver not registered in DKMS.".into(),
+                        "DKMS registration missing".into(),
+                        "Requires admin confirmation: register and install DKMS source under /usr/src/acer-keyboard-0.1.1.".into(),
+                        None,
+                    )
+                }
+                DkmsState::Unknown => {
+                    overall_warning = true;
+                    (
+                        HealthStatus::Warning,
+                        "Unknown",
+                        "Unable to determine DKMS status cleanly.".into(),
+                        "DKMS state unknown".into(),
+                        detail,
+                        None,
+                    )
+                }
             }
         }
         None if dkms_dir_built => (
             HealthStatus::Passed,
-            "Loaded",
+            "Installed",
             format!("acer-keyboard 0.1.1 verified in /var/lib/dkms for {uname}."),
             "DKMS kernel module present".into(),
             format!("Verified artifact directory /var/lib/dkms/acer-keyboard/0.1.1/{uname}"),
@@ -422,10 +603,10 @@ pub fn check_system_health() -> SystemHealthReport {
             overall_warning = true;
             (
                 HealthStatus::Warning,
-                "Timeout",
-                "DKMS CLI check timed out or is unavailable.".into(),
+                "Unknown",
+                "Unable to verify DKMS CLI status (timed out or binary missing).".into(),
                 "DKMS CLI unavailable".into(),
-                "Cannot query dkms binary within timeout.".into(),
+                "Cannot query dkms binary within timeout or insufficient permissions.".into(),
                 None,
             )
         }
@@ -458,31 +639,54 @@ pub fn check_system_health() -> SystemHealthReport {
 
     let (dbus_status, dbus_label, dbus_desc, dbus_sum, dbus_det, dbus_rep, daemon_ver) =
         match dbus_res {
-            Ok((ver, rtt_ms, _fan_ok)) => {
+            Ok((ver, rtt_ms, fan_ok)) => {
                 let pid_text = daemon_pid
                     .map(|p| format!(" (PID {p})"))
                     .unwrap_or_default();
+                let ipc_note = if fan_ok {
+                    format!("Round-trip IPC latency {rtt_ms:.2} ms")
+                } else {
+                    format!("Round-trip IPC latency {rtt_ms:.2} ms (fan state query unavailable)")
+                };
                 (
                     HealthStatus::Passed,
                     "Connected",
                     format!("io.github.stanlysilas.AcerControl v{ver} active{pid_text}."),
                     format!("Connected (v{ver})"),
-                    format!("Round-trip IPC latency {rtt_ms:.2} ms"),
+                    ipc_note,
                     None,
                     Some(ver),
                 )
             }
             Err(e) => {
-                overall_failed = true;
-                (
-                    HealthStatus::Failed,
-                    "Offline",
-                    "Cannot reach acer-control-daemon on the system D-Bus.".into(),
-                    "Daemon unreachable on system bus".into(),
-                    format!("Cannot connect to io.github.stanlysilas.AcerControl: {e}"),
-                    Some("sudo systemctl start acer-control-daemon.service".into()),
-                    None,
-                )
+                let lower_err = e.to_ascii_lowercase();
+                if lower_err.contains("accessdenied") || lower_err.contains("permission") {
+                    overall_warning = true;
+                    (
+                        HealthStatus::Warning,
+                        "Inaccessible",
+                        "D-Bus permission denied for acer-control-daemon.".into(),
+                        "Daemon D-Bus access restricted".into(),
+                        format!("D-Bus policy denied access to io.github.stanlysilas.AcerControl: {e}"),
+                        None,
+                        None,
+                    )
+                } else {
+                    overall_failed = true;
+                    (
+                        HealthStatus::Failed,
+                        "Offline",
+                        "Cannot reach acer-control-daemon on the system D-Bus.".into(),
+                        "Daemon unreachable on system bus".into(),
+                        format!("Cannot connect to io.github.stanlysilas.AcerControl: {e}"),
+                        if all_required_installed {
+                            Some("sudo systemctl start acer-control-daemon.service".into())
+                        } else {
+                            None
+                        },
+                        None,
+                    )
+                }
             }
         };
 
@@ -511,23 +715,22 @@ pub fn check_system_health() -> SystemHealthReport {
     ];
     let (svc_status, svc_label, svc_desc, svc_sum, svc_det, svc_rep) = match &svc_active_opt {
         Some(out) => {
-            let states: Vec<String> = String::from_utf8_lossy(&out.stdout)
-                .lines()
-                .map(|l| l.trim().to_string())
-                .collect();
-            let inactive: Vec<&str> = svc_names
-                .iter()
-                .enumerate()
-                .filter_map(|(idx, &name)| {
-                    if states.get(idx).map(|s| s == "active").unwrap_or(false) {
-                        None
-                    } else {
-                        Some(name)
-                    }
-                })
-                .collect();
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            let parsed = parse_service_states(&stdout, svc_names.len());
+            let mut failed_svcs = Vec::new();
+            let mut inactive_svcs = Vec::new();
+            let mut unknown_svcs = Vec::new();
 
-            if inactive.is_empty() {
+            for (idx, &name) in svc_names.iter().enumerate() {
+                match parsed.get(idx).unwrap_or(&ServiceUnitState::Unknown) {
+                    ServiceUnitState::Active => {}
+                    ServiceUnitState::Failed => failed_svcs.push(name),
+                    ServiceUnitState::Inactive => inactive_svcs.push(name),
+                    ServiceUnitState::Unknown => unknown_svcs.push(name),
+                }
+            }
+
+            if failed_svcs.is_empty() && inactive_svcs.is_empty() && unknown_svcs.is_empty() {
                 (
                     HealthStatus::Passed,
                     "Running",
@@ -536,16 +739,47 @@ pub fn check_system_health() -> SystemHealthReport {
                     "acer-control-daemon: active · polkit: active · systemd-udevd: active".into(),
                     None,
                 )
-            } else {
+            } else if !failed_svcs.is_empty() || !inactive_svcs.is_empty() {
                 overall_failed = true;
-                let missing = inactive.join(", ");
+                let mut parts = Vec::new();
+                if !failed_svcs.is_empty() {
+                    parts.push(format!("Failed: {}", failed_svcs.join(", ")));
+                }
+                if !inactive_svcs.is_empty() {
+                    parts.push(format!("Inactive: {}", inactive_svcs.join(", ")));
+                }
+                let summary_list = parts.join(" · ");
+                let first_unit = failed_svcs
+                    .first()
+                    .or_else(|| inactive_svcs.first())
+                    .copied()
+                    .unwrap_or("acer-control-daemon.service");
+                let repair = if first_unit == "acer-control-daemon.service" && !all_required_installed {
+                    None
+                } else {
+                    Some(format!("sudo systemctl start {first_unit}"))
+                };
                 (
                     HealthStatus::Failed,
                     "Degraded",
-                    format!("Inactive services: {missing}."),
-                    format!("Service(s) not running: {missing}"),
-                    format!("Run: sudo systemctl start {}", inactive[0]),
-                    Some(format!("sudo systemctl start {}", inactive[0])),
+                    format!("{summary_list}."),
+                    format!("Service issue: {summary_list}"),
+                    if first_unit == "acer-control-daemon.service" && !all_required_installed {
+                        "acer-control-daemon.service failed because required Acer kernel modules are not installed for this kernel.".into()
+                    } else {
+                        format!("Requires admin confirmation: sudo systemctl start {first_unit}")
+                    },
+                    repair,
+                )
+            } else {
+                overall_warning = true;
+                (
+                    HealthStatus::Warning,
+                    "Unknown",
+                    format!("Unable to verify service state: {}.", unknown_svcs.join(", ")),
+                    "Systemd status unavailable".into(),
+                    "systemctl is-active did not return active/inactive/failed states.".into(),
+                    None,
                 )
             }
         }
@@ -801,7 +1035,7 @@ pub fn detect_installed_version() -> String {
     }
 
     option_env!("UXF_PKG_FULL_VERSION")
-        .unwrap_or("3.0.0-1")
+        .unwrap_or("3.0.1-1")
         .to_string()
 }
 
@@ -868,11 +1102,11 @@ pub fn check_app_update(current_version: &str) -> UpdateCheckResult {
         published_at: None,
         is_installed: true,
         notes_summary: Some("Current installed build".into()),
-        html_url: Some("https://github.com/Urxfather/UXF-Control-Center/releases".into()),
+        html_url: Some("https://github.com/UXF-Control-Center/UXF-Control-Center/releases".into()),
     }];
 
     // Single fast request fetching up to 6 releases (covers latest stable + update history!)
-    let api_url = "https://api.github.com/repos/Urxfather/UXF-Control-Center/releases?per_page=6";
+    let api_url = "https://api.github.com/repos/UXF-Control-Center/UXF-Control-Center/releases?per_page=6";
     let mut output = run_command_with_timeout(
         "curl",
         &[

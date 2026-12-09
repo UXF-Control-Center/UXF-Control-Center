@@ -56,7 +56,7 @@ cargo build --release --manifest-path "$ROOT_DIR/gui/Cargo.toml"
 echo "=== Building UXF-Control-Center Tauri GUI (Vite + Cargo release) ==="
 cd "$ROOT_DIR/gui-tauri"
 npm run build
-UXF_PKG_FULL_VERSION="${VERSION:-3.0.0}-1" cargo build --release --manifest-path "$ROOT_DIR/gui-tauri/src-tauri/Cargo.toml"
+UXF_PKG_FULL_VERSION="${VERSION:-3.0.1}-1" cargo build --release --manifest-path "$ROOT_DIR/gui-tauri/src-tauri/Cargo.toml"
 cd "$ROOT_DIR"
 
 echo "=== Staging binaries and files ==="
@@ -70,8 +70,11 @@ cp -a "$ROOT_DIR/gui/resources/." "$STAGE/usr/share/acer-control-center/"
 
 install -d "$STAGE/usr/src/acer-keyboard-0.1.1"
 cp -a "$ROOT_DIR/driver/Makefile" "$ROOT_DIR/driver/dkms.conf" "$ROOT_DIR/driver/src" "$ROOT_DIR/driver/include" "$STAGE/usr/src/acer-keyboard-0.1.1/"
+find "$STAGE/usr/src/acer-keyboard-0.1.1" \
+    \( -name '*.o' -o -name '*.ko' -o -name '*.mod*' -o -name '*.cmd' \
+       -o -name '.module-common*' -o -name 'modules.order' -o -name 'Module.symvers' \) -delete
 
-VERSION="${VERSION:-3.0.0}"
+VERSION="${VERSION:-3.0.1}"
 echo "=== Packaging $FORMAT with nfpm (version $VERSION) ==="
 VERSION="$VERSION" \
 LIB_SUBDIR="$LIB_SUBDIR" \

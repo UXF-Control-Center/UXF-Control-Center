@@ -48,8 +48,8 @@ export function App() {
     useState<SystemCenterTabId>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [isMaximized, setIsMaximized] = useState(false);
-  // Default to RPM release version 3.0.0-1
-  const [appVersion, setAppVersion] = useState("3.0.0-1");
+  // Default to RPM release version 3.0.1-1
+  const [appVersion, setAppVersion] = useState("3.0.1-1");
 
   const { updateInfo, showPopup, dismissPopup } = useUpdateChecker(appVersion);
 

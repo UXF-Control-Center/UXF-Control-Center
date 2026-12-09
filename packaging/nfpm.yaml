@@ -8,7 +8,7 @@ priority: optional
 maintainer: Urxfather <170594861+Urxfather@users.noreply.github.com>
 description: Modern Linux control center and DKMS driver for supported Acer gaming laptops.
 vendor: Urxfather / UXF⚡
-homepage: https://github.com/Urxfather/UXF-Control-Center
+homepage: https://github.com/UXF-Control-Center/UXF-Control-Center
 license: GPL-3.0-or-later
 replaces:
   - acer-control-center <= 2.0.1-1
@@ -34,6 +34,8 @@ contents:
     type: tree
   - src: packaging/systemd/acer-control-daemon.service
     dst: /usr/lib/systemd/system/acer-control-daemon.service
+  - src: packaging/systemd/acer-control-daemon.path
+    dst: /usr/lib/systemd/system/acer-control-daemon.path
   - src: packaging/udev/99-acercontrol.rules
     dst: /etc/udev/rules.d/99-acercontrol.rules
     type: config|noreplace

@@ -1,8 +1,9 @@
 #[cfg(test)]
 mod tests {
     use crate::health::{
-        check_app_update, check_system_health, detect_installed_version, is_semver_greater,
-        HealthStatus, ParsedVersion,
+        check_app_update, check_system_health, detect_installed_version, is_module_installed_in_root,
+        is_module_loaded, is_semver_greater, parse_dkms_status, parse_service_states, DkmsState,
+        HealthStatus, ParsedVersion, ServiceUnitState,
     };
     use crate::system_center::SystemCenterManager;
     use crate::system_info::collect_system_information;
@@ -258,5 +259,147 @@ mod tests {
             "Overview snapshot assembly must stay non-blocking, took {:?}",
             t_overview.elapsed()
         );
+    }
+
+    #[test]
+    fn test_is_module_loaded_exact_token_matching() {
+        assert!(!is_module_loaded("", "acer_keyboard"));
+        assert!(!is_module_loaded("", "acer_io"));
+
+        let proc_modules = "\
+acer_io_fake 16384 0 - Live 0x0000000000000000
+acer_keyboard_extra 20480 0 - Live 0x0000000000000000
+acer_acpi 32768 1 acer_keyboard, Live 0x0000000000000000 (OE)
+";
+        assert!(!is_module_loaded(proc_modules, "acer_io"));
+        assert!(!is_module_loaded(proc_modules, "acer_keyboard"));
+        assert!(is_module_loaded(proc_modules, "acer_acpi"));
+        assert!(is_module_loaded(proc_modules, "acer_io_fake"));
+    }
+
+    #[test]
+    fn test_is_module_installed_in_root_compressed_variants() {
+        let base = std::env::temp_dir().join(format!(
+            "uxf_health_mod_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let kver = "7.3.6-300.fc45.x86_64";
+        let extra = base.join(kver).join("extra");
+        let updates = base.join(kver).join("updates").join("dkms");
+        std::fs::create_dir_all(&extra).unwrap();
+        std::fs::create_dir_all(&updates).unwrap();
+
+        std::fs::write(extra.join("acer_keyboard.ko"), b"").unwrap();
+        std::fs::write(extra.join("acer_acpi.ko.xz"), b"").unwrap();
+        std::fs::write(updates.join("acer_io.ko.zst"), b"").unwrap();
+        std::fs::write(updates.join("acer_gz_mod.ko.gz"), b"").unwrap();
+        std::fs::write(updates.join("acer_io_fake.ko.zst"), b"").unwrap();
+
+        assert!(is_module_installed_in_root(&base, kver, "acer_keyboard"));
+        assert!(is_module_installed_in_root(&base, kver, "acer_acpi"));
+        assert!(is_module_installed_in_root(&base, kver, "acer_io"));
+        assert!(is_module_installed_in_root(&base, kver, "acer_gz_mod"));
+        assert!(!is_module_installed_in_root(&base, kver, "acer_wmi"));
+        assert!(!is_module_installed_in_root(&base, "9.9.9-missing", "acer_io"));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_parse_dkms_status_variants() {
+        let kver = "7.3.6-300.fc45.x86_64";
+        assert_eq!(
+            parse_dkms_status(
+                "acer-keyboard/0.1.1, 7.3.6-300.fc45.x86_64, x86_64: installed",
+                "",
+                kver,
+                true
+            ),
+            DkmsState::Installed
+        );
+        assert_eq!(
+            parse_dkms_status(
+                "acer-keyboard/0.1.1, 7.3.6-300.fc45.x86_64, x86_64: built",
+                "",
+                kver,
+                true
+            ),
+            DkmsState::Built
+        );
+        assert_eq!(
+            parse_dkms_status(
+                "acer-keyboard/0.1.1, 7.3.6-300.fc45.x86_64, x86_64: added",
+                "",
+                kver,
+                false
+            ),
+            DkmsState::Registered
+        );
+        assert_eq!(
+            parse_dkms_status(
+                "acer-keyboard/0.1.1, 7.2.0-100.fc45.x86_64, x86_64: installed",
+                "",
+                kver,
+                false
+            ),
+            DkmsState::MissingBuild
+        );
+        assert_eq!(
+            parse_dkms_status(
+                "acer-keyboard/0.1.4: broken",
+                "Error! acer-keyboard/0.1.4: Missing the module source directory or the symbolic link pointing to it: /var/lib/dkms/acer-keyboard/0.1.4/source",
+                kver,
+                false
+            ),
+            DkmsState::BuildFailure
+        );
+        assert_eq!(
+            parse_dkms_status("", "", kver, false),
+            DkmsState::NotRegistered
+        );
+    }
+
+    #[test]
+    fn test_parse_service_states_distinguishes_failed_inactive_unknown() {
+        let stdout = "active\ninactive\nfailed\n";
+        assert_eq!(
+            parse_service_states(stdout, 4),
+            vec![
+                ServiceUnitState::Active,
+                ServiceUnitState::Inactive,
+                ServiceUnitState::Failed,
+                ServiceUnitState::Unknown,
+            ]
+        );
+        assert_eq!(
+            parse_service_states("", 2),
+            vec![ServiceUnitState::Unknown, ServiceUnitState::Unknown]
+        );
+    }
+
+    #[test]
+    fn test_report_never_contains_acer_10_and_refresh_updates_timestamp() {
+        let report = check_system_health();
+        for item in &report.items {
+            assert!(
+                !item.summary.contains("acer_10")
+                    && !item.detail.contains("acer_10")
+                    && !item.repair_action.as_deref().unwrap_or("").contains("acer_10"),
+                "Found acer_10 typo in health item: {:?}",
+                item
+            );
+        }
+
+        let mgr = SystemCenterManager::new();
+        let first = mgr.get_or_refresh_health(true);
+        assert!(!first.cached);
+        let second = mgr.get_or_refresh_health(false);
+        assert!(second.cached);
+        assert_eq!(second.checked_at_ms, first.checked_at_ms);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let refreshed = mgr.get_or_refresh_health(true);
+        assert!(!refreshed.cached);
+        assert!(refreshed.checked_at_ms >= first.checked_at_ms);
     }
 }

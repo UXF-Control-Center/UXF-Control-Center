@@ -35,20 +35,26 @@ if [ "$IS_UPGRADE" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
     echo "WAS_ACTIVE=$WAS_ACTIVE" >> "$STATE_FILE"
 fi
 
-# 2. Narrowly-scoped cleanup for legacy broken acer-keyboard/0.1.0 DKMS registration
-if [ -d "/var/lib/dkms/acer-keyboard/0.1.0" ]; then
-    if [ -d "/usr/src/acer-keyboard-0.1.0" ] && command -v dkms >/dev/null 2>&1; then
-        dkms remove -m acer-keyboard -v 0.1.0 --all >/dev/null 2>&1 || true
-    fi
-    # If source was already removed by earlier package changes, remove stale tree
-    if [ -d "/var/lib/dkms/acer-keyboard/0.1.0" ]; then
-        rm -rf "/var/lib/dkms/acer-keyboard/0.1.0"
-        for link in /var/lib/dkms/acer-keyboard/kernel-*; do
-            if [ -L "$link" ] && [ ! -e "$link" ]; then
-                rm -f "$link"
-            fi
-        done
-    fi
+# 2. Narrowly-scoped cleanup for stale or broken legacy acer-keyboard DKMS registrations (anything != 0.1.1)
+if [ -d "/var/lib/dkms/acer-keyboard" ]; then
+    for ver_dir in /var/lib/dkms/acer-keyboard/*; do
+        [ -d "$ver_dir" ] || continue
+        ver="$(basename "$ver_dir")"
+        [ "$ver" = "0.1.1" ] || [ "$ver" = "original_module" ] && continue
+
+        if [ -d "/usr/src/acer-keyboard-${ver}" ] && command -v dkms >/dev/null 2>&1; then
+            dkms remove -m acer-keyboard -v "$ver" --all >/dev/null 2>&1 || true
+        fi
+        # If source was already removed (e.g. broken 0.1.0 or 0.1.4), remove only that stale version tree
+        if [ -d "$ver_dir" ] && [ ! -e "$ver_dir/source" ]; then
+            rm -rf "$ver_dir"
+            for link in /var/lib/dkms/acer-keyboard/kernel-*; do
+                if [ -L "$link" ] && [ ! -e "$link" ]; then
+                    rm -f "$link"
+                fi
+            done
+        fi
+    done
 fi
 
 # 3. Ensure system group exists for hardware access

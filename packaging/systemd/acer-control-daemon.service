@@ -1,16 +1,16 @@
 [Unit]
 Description=Acer Control Daemon
-After=dbus.service
+After=dbus.service systemd-modules-load.service
 Wants=dbus.service
 
 [Service]
 Type=simple
-ExecStartPre=-/usr/sbin/modprobe -b acer_keyboard
-ExecStartPre=-/usr/sbin/modprobe -b acer_acpi
-ExecStartPre=-/usr/sbin/modprobe -b acer_io
+ExecCondition=/bin/sh -c '/usr/sbin/modprobe -b acer_keyboard && /usr/sbin/modprobe -b acer_acpi && /usr/sbin/modprobe -b acer_io && test -c /dev/acer_io'
 ExecStart=/usr/bin/acer-control-daemon
 Restart=on-failure
 RestartSec=2s
+StartLimitIntervalSec=60s
+StartLimitBurst=5
 User=root
 Group=root
 

@@ -19,6 +19,7 @@ fi
 # 2. Restore administrator's service preference or enable on fresh install
 if command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload || true
+    systemctl reset-failed acer-control-daemon.service >/dev/null 2>&1 || true
 
     if [ -f "$STATE_FILE" ]; then
         # Upgrade path: restore administrator's previous preference
@@ -28,14 +29,15 @@ if command -v systemctl >/dev/null 2>&1; then
         rm -f "$STATE_FILE"
 
         if [ "$WAS_ENABLED" -eq 1 ]; then
-            systemctl enable acer-control-daemon.service >/dev/null 2>&1 || true
+            systemctl enable acer-control-daemon.path acer-control-daemon.service >/dev/null 2>&1 || true
         fi
         if [ "$WAS_ACTIVE" -eq 1 ]; then
             systemctl restart acer-control-daemon.service >/dev/null 2>&1 || \
             systemctl start acer-control-daemon.service >/dev/null 2>&1 || true
         fi
     else
-        # Fresh install path: enable and start service automatically
+        # Fresh install path: enable path watcher and service automatically
+        systemctl enable --now acer-control-daemon.path >/dev/null 2>&1 || true
         systemctl enable --now acer-control-daemon.service >/dev/null 2>&1 || true
     fi
 fi

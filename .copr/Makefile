@@ -10,7 +10,7 @@ SPEC_FILE ?= $(REPO_ROOT)/uxf-control-center.spec
 outdir ?= $(REPO_ROOT)/target/copr-srpm
 
 PKG_NAME := uxf-control-center
-PKG_VER := 3.0.0
+PKG_VER := 3.0.1
 PKG_REL := 1
 TAR_PREFIX := UXF-Control-Center-$(PKG_VER)-$(PKG_REL)
 SRC_TARBALL := $(PKG_NAME)-$(PKG_VER)-$(PKG_REL).tar.gz
