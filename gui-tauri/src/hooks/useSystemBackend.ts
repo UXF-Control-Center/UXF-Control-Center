@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useMascot } from "../context/MascotContext";
 import { useToast } from "../context/ToastContext";
 import type {
+  BackendCapabilities,
   FanStatus,
   SystemIdentity,
   TelemetrySnapshot,
@@ -24,6 +25,7 @@ export function useSystemBackend(isActive = true) {
   const { setWorriedCondition, triggerHop, triggerTransientError } = useMascot();
   const { showToast } = useToast();
   const [identity, setIdentity] = useState<SystemIdentity | null>(null);
+  const [capabilities, setCapabilities] = useState<BackendCapabilities | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
   const [fanStatus, setFanStatus] = useState<FanStatus>(DEFAULT_FAN_STATUS);
   const [fanPending, setFanPending] = useState(false);
@@ -54,15 +56,19 @@ export function useSystemBackend(isActive = true) {
     }
     inFlightRef.current = true;
     try {
-      const [snapshot, fan, refreshedIdentity] = await Promise.all([
+      const [snapshot, fan, refreshedIdentity, refreshedCaps] = await Promise.all([
         invoke<TelemetrySnapshot>("get_telemetry_snapshot"),
         invoke<FanStatus>("get_fan_status"),
         !identityResolvedRef.current
           ? invoke<SystemIdentity>("get_system_identity").catch(() => null)
           : Promise.resolve(null),
+        invoke<BackendCapabilities>("get_backend_capabilities").catch(() => null),
       ]);
       setTelemetry(snapshot);
       setFanStatus(fan);
+      if (refreshedCaps) {
+        setCapabilities(refreshedCaps);
+      }
       setPolledOnce(true);
       if (refreshedIdentity) {
         setIdentity(refreshedIdentity);
@@ -183,6 +189,7 @@ export function useSystemBackend(isActive = true) {
 
   return {
     identity,
+    capabilities,
     telemetry,
     fanStatus,
     fanPending,

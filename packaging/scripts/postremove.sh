@@ -14,24 +14,26 @@ esac
 
 # Full package removal only ($1 == 0):
 if command -v systemctl >/dev/null 2>&1; then
-    systemctl disable --now acer-control-daemon.path acer-control-daemon.service >/dev/null 2>&1 || true
+    systemctl disable --now uxf-control-daemon.path uxf-control-daemon.service >/dev/null 2>&1 || true
     systemctl daemon-reload || true
 fi
 
-for mod in acer_io acer_acpi acer_wmi acer_keyboard; do
-    if grep -q "^${mod} " /proc/modules 2>/dev/null; then
-        if ! modprobe -r "$mod"; then
-            echo "ERROR: Failed to unload kernel module '$mod' during removal." >&2
-            exit 1
+if [ "${UXF_ENABLE_DKMS:-0}" = "1" ] || [ -f /etc/uxf-control-center/dkms.enabled ]; then
+    for mod in acer_io acer_acpi acer_wmi acer_keyboard; do
+        if grep -q "^${mod} " /proc/modules 2>/dev/null; then
+            if ! modprobe -r "$mod"; then
+                echo "ERROR: Failed to unload kernel module '$mod' during removal." >&2
+                exit 1
+            fi
         fi
-    fi
-done
+    done
 
-if command -v dkms >/dev/null 2>&1; then
-    if dkms status -m acer-keyboard -v 0.1.1 2>/dev/null | grep -q .; then
-        if ! dkms remove -m acer-keyboard -v 0.1.1 --all; then
-            echo "ERROR: Failed to remove acer-keyboard/0.1.1 from DKMS." >&2
-            exit 1
+    if command -v dkms >/dev/null 2>&1; then
+        if dkms status -m uxf-acer-keyboard -v 0.1.1 2>/dev/null | grep -q .; then
+            if ! dkms remove -m uxf-acer-keyboard -v 0.1.1 --all; then
+                echo "ERROR: Failed to remove uxf-acer-keyboard/0.1.1 from DKMS." >&2
+                exit 1
+            fi
         fi
     fi
 fi

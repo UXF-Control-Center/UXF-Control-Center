@@ -5,7 +5,7 @@ set -u
 # UXF-Control-Center RPM post-installation scriptlet (%post)
 # ==============================================================================
 
-PACKAGE_NAME="acer-keyboard"
+PACKAGE_NAME="uxf-acer-keyboard"
 PACKAGE_VERSION="0.1.1"
 
 # 1. Ensure user group exists
@@ -18,10 +18,10 @@ fi
 # 2. Helper: stop daemon and unload modules in dependency order
 DAEMON_WAS_ACTIVE=0
 stop_daemon_and_unload_modules() {
-    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet acer-control-daemon.service 2>/dev/null; then
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet uxf-control-daemon.service 2>/dev/null; then
         DAEMON_WAS_ACTIVE=1
-        if ! systemctl stop acer-control-daemon.service; then
-            echo "ERROR: Failed to stop acer-control-daemon.service before module replacement." >&2
+        if ! systemctl stop uxf-control-daemon.service; then
+            echo "ERROR: Failed to stop uxf-control-daemon.service before module replacement." >&2
             return 1
         fi
     fi
@@ -216,8 +216,8 @@ backup_and_restore_dkms_kver() {
                 return 1
             fi
             if [ "$DAEMON_WAS_ACTIVE" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
-                if ! systemctl start acer-control-daemon.service; then
-                    echo "ERROR: Rollback modules reloaded, but restarting acer-control-daemon.service failed." >&2
+                if ! systemctl start uxf-control-daemon.service; then
+                    echo "ERROR: Rollback modules reloaded, but restarting uxf-control-daemon.service failed." >&2
                     return 1
                 fi
             fi
@@ -226,9 +226,11 @@ backup_and_restore_dkms_kver() {
     return 0
 }
 
-# 3. DKMS Lifecycle: Source registration, safe upgrade/rollback, and kernel module build
+# 3. Optional DKMS Lifecycle (skipped in default userspace-only mode to preserve Secure Boot / initramfs)
 DKMS_OK=0
 LOADED_OK=0
+MOK_PENDING=0
+if [ "${UXF_ENABLE_DKMS:-0}" = "1" ] || [ -f /etc/uxf-control-center/dkms.enabled ]; then
 if command -v dkms >/dev/null 2>&1; then
     # Generate MOK if Secure Boot is enabled and keys do not exist
     if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>&1 | grep -qi 'SecureBoot enabled'; then
@@ -320,7 +322,7 @@ if command -v dkms >/dev/null 2>&1; then
             echo "*******************************************************************"
         else
             echo "ERROR: DKMS driver build failed for running kernel ($RUNNING_KVER)." >&2
-            echo "Check DKMS build logs under /var/lib/dkms/acer-keyboard/0.1.1/build/make.log" >&2
+            echo "Check DKMS build logs under /var/lib/dkms/uxf-acer-keyboard/0.1.1/build/make.log" >&2
             exit 1
         fi
     fi
@@ -328,14 +330,7 @@ else
     echo "WARNING: DKMS is not installed. Driver compilation was skipped."
 fi
 
-# 4. Reload udev rules and trigger device permissions
-if command -v udevadm >/dev/null 2>&1; then
-    udevadm control --reload-rules || true
-    udevadm trigger --subsystem-match=misc 2>/dev/null || udevadm trigger || true
-fi
-
-# 5. Secure Boot MOK enrollment check & hardware-aware module loading
-MOK_PENDING=0
+# 5. Secure Boot MOK enrollment check & hardware-aware module loading (opt-in DKMS only)
 if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>&1 | grep -qi 'SecureBoot enabled'; then
     if [[ -s /var/lib/dkms/mok.pub ]]; then
         if ! mokutil --test-key /var/lib/dkms/mok.pub 2>&1 | grep -qi 'already enrolled'; then
@@ -345,7 +340,7 @@ if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>&1 | grep -qi 'Sec
             echo "Modules were built and signed, but cannot load until MOK is enrolled."
             echo "Run: sudo mokutil --import /var/lib/dkms/mok.pub"
             echo "Set a temporary password, reboot, and choose 'Enroll MOK' in the UEFI menu."
-            echo "acer-control-daemon.path will start the daemon once /dev/acer_io is available."
+            echo "uxf-control-daemon.path will start the daemon once /dev/acer_io is available."
             echo "*******************************************************************"
         fi
     fi
@@ -354,6 +349,15 @@ fi
 if [ "$DKMS_OK" -eq 1 ] && [ "$MOK_PENDING" -eq 0 ]; then
     load_required_modules || exit 1
     LOADED_OK=1
+fi
+else
+    echo "Userspace mode: skipping DKMS build/install, initramfs regeneration, and MOK checks (set UXF_ENABLE_DKMS=1 to opt in)."
+fi
+
+# 4. Reload udev rules and trigger device permissions
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules || true
+    udevadm trigger --subsystem-match=misc 2>/dev/null || udevadm trigger || true
 fi
 
 echo "DKMS status: DKMS_OK=$DKMS_OK, LOADED_OK=$LOADED_OK, MOK_PENDING=$MOK_PENDING"

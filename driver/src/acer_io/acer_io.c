@@ -119,6 +119,29 @@ static long acer_ioctl_interface(struct file *file, unsigned int cmd, unsigned l
 				return -EFAULT;
 			break;
 		}
+		case R_CL_FLEXICHARGER_STATE: {
+			u32 flexi_state = 0;
+
+			status = acer_dchu_read_flexicharger_state(&flexi_state);
+			if (status)
+				return status;
+			if (copy_to_user((uint32_t __user *)arg, &flexi_state,
+					 sizeof(flexi_state)))
+				return -EFAULT;
+			break;
+		}
+		case R_CL_FLEXICHARGER_CAPS: {
+			u8 flexi_caps[ACER_DCHU_FLEXICHARGER_CAPS_SIZE];
+
+			status = acer_dchu_read_flexicharger_caps(flexi_caps,
+								  sizeof(flexi_caps));
+			if (status)
+				return status;
+			if (copy_to_user((void __user *)arg, flexi_caps,
+					 sizeof(flexi_caps)))
+				return -EFAULT;
+			break;
+		}
 		/*case R_CL_FANINFO4:
 			status = acer_evaluate_method(ACER_CMD_GET_FANINFO4, 0);
 			copy_to_user((int32_t *) arg, &result, sizeof(result));

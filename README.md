@@ -3,7 +3,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 [![Platform: Fedora Linux](https://img.shields.io/badge/Platform-Fedora%2045-blue.svg)](https://fedoraproject.org/)
 [![Architecture: x86_64](https://img.shields.io/badge/Arch-x86__64-brightgreen.svg)]()
-[![Release: v3.0.0](https://img.shields.io/badge/Release-v3.0.0-9bf000.svg)](https://github.com/Urxfather/UXF-Control-Center/releases/tag/v3.0.0)
+[![Release: v3.0.0](https://img.shields.io/badge/Release-v3.0.0-9bf000.svg)](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/tag/v3.0.0)
 
 **UXF-Control-Center** is a Linux control center for supported Acer gaming laptops. It gives you fan control, power modes, live CPU/GPU monitoring, RGB keyboard lighting, and system health checks in one native desktop app. 🎮
 
@@ -76,7 +76,7 @@ Fixed a bug where failed GitHub update checks made the mascot look worried even 
 The RPM package sets up the app, background daemon (`acer-control-daemon`), DKMS kernel modules, udev rules, D-Bus config, and systemd service automatically.
 
 ### 1. Download the RPM
-Download `uxf-control-center-3.0.0-1.x86_64.rpm` from [GitHub Releases](https://github.com/Urxfather/UXF-Control-Center/releases/tag/v3.0.0) ([direct download](https://github.com/Urxfather/UXF-Control-Center/releases/download/v3.0.0/uxf-control-center-3.0.0-1.x86_64.rpm)).
+Download `uxf-control-center-3.0.0-1.x86_64.rpm` from [GitHub Releases](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/tag/v3.0.0) ([direct download](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/download/v3.0.0/uxf-control-center-3.0.0-1.x86_64.rpm)).
 
 **SHA-256:**
 ```text
@@ -118,7 +118,7 @@ sudo dnf install \
 
 #### Build the RPM
 ```bash
-git clone --branch v3.0.0 https://github.com/Urxfather/UXF-Control-Center.git
+git clone --branch v3.0.0 https://github.com/UXF-Control-Center/UXF-Control-Center.git
 cd UXF-Control-Center
 LIBDIR=/usr/lib64 packaging/build-package.sh rpm
 ```
@@ -136,8 +136,8 @@ Your RPM will be saved at `dist/uxf-control-center-3.0.0-1.x86_64.rpm`. Fedora 4
 ## Contributing
 
 Issues, hardware test reports, and pull requests are always welcome:
-- [GitHub Issues](https://github.com/Urxfather/UXF-Control-Center/issues)
-- [GitHub Pull Requests](https://github.com/Urxfather/UXF-Control-Center/pulls)
+- [GitHub Issues](https://github.com/UXF-Control-Center/UXF-Control-Center/issues)
+- [GitHub Pull Requests](https://github.com/UXF-Control-Center/UXF-Control-Center/pulls)
 
 When reporting issues on another Acer model, please attach your DMI info (`/sys/class/dmi/id/product_name` and `board_name`), Fedora/kernel version, and System Health output.
 

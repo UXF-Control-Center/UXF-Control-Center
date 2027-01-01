@@ -5,6 +5,7 @@ import { usePowerProfiles } from "../../hooks/usePowerProfiles";
 import { usePreferences } from "../../hooks/usePreferences";
 import { useSystemBackend } from "../../hooks/useSystemBackend";
 import {
+  describeFanCapabilityStatus,
   evaluateFanIndicator,
   FAN_CLEAR_THRESHOLD_RATIO,
   FAN_HIGH_THRESHOLD_RATIO,
@@ -195,6 +196,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
 
   const {
     identity,
+    capabilities,
     telemetry,
     fanStatus,
     fanPending,
@@ -382,23 +384,27 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                       </span>
                     )}
 
-                    {(backendError || (isLiveConnected && !fanStatus.daemonConnected)) && (
-                      <span
-                        title={
-                          backendError ??
-                          fanStatus.error ??
-                          "acer-control-daemon.service unreachable"
-                        }
-                        className={`inline-flex items-center gap-2 rounded-none border px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase ${
-                          backendError
-                            ? "border-[var(--uxf-badge-fail-border)] bg-[var(--uxf-badge-fail-bg)] text-[var(--uxf-accent-red)]"
-                            : "border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] text-[var(--uxf-accent-amber)]"
-                        }`}
-                      >
-                        <PixelLoader variant="blink" color="red" label="Backend offline" />
-                        <span>{backendError ? "Backend Offline" : "Daemon Offline"}</span>
-                      </span>
-                    )}
+                    {(backendError || (isLiveConnected && !fanStatus.daemonConnected)) && (() => {
+                      const capBadge = describeFanCapabilityStatus(fanStatus, capabilities);
+                      const isFail = Boolean(backendError) || capBadge.tone === "fail";
+                      return (
+                        <span
+                          title={backendError ?? capBadge.reason ?? undefined}
+                          className={`inline-flex items-center gap-2 rounded-none border px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase ${
+                            isFail
+                              ? "border-[var(--uxf-badge-fail-border)] bg-[var(--uxf-badge-fail-bg)] text-[var(--uxf-accent-red)]"
+                              : "border-[var(--uxf-badge-warn-border)] bg-[var(--uxf-badge-warn-bg)] text-[var(--uxf-accent-amber)]"
+                          }`}
+                        >
+                          <PixelLoader
+                            variant="blink"
+                            color={isFail ? "red" : "amber"}
+                            label={backendError ? "Backend offline" : capBadge.label}
+                          />
+                          <span>{backendError ? "Backend Offline" : capBadge.label}</span>
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   <div className="space-y-0.5 pt-0.5 font-mono text-[12px] leading-snug text-[var(--uxf-text-secondary)] xl:text-[13px]">
@@ -667,7 +673,9 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
                 </span>
               ) : !fanStatus.daemonConnected && isLiveConnected ? (
                 <span className="text-[var(--uxf-text-dim)]">
-                  Daemon offline — Auto/Max fan controls unavailable
+                  {capabilities?.userspaceMode
+                    ? "Kernel module required — Auto/Max fan controls unavailable in Userspace Mode"
+                    : "Daemon offline — Auto/Max fan controls unavailable"}
                 </span>
               ) : null}
             </div>

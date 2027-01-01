@@ -162,6 +162,12 @@ pub trait HardwareAnimationBackend: Send + Sync {
     }
     fn set_brightness_commit(&self, value: u8, commit: bool) -> Result<(), String>;
     fn set_color_commit(&self, r: u8, g: u8, b: u8, commit: bool) -> Result<(), String>;
+    fn set_color_transient(&self, _r: u8, _g: u8, _b: u8) -> Result<(), String> {
+        Err("Transient RGB updates are not supported by this backend".into())
+    }
+    fn end_color_transient(&self) -> Result<(), String> {
+        Err("Transient RGB updates are not supported by this backend".into())
+    }
     fn set_sleep_timer(&self, enabled: bool, seconds: u32) -> Result<(), String>;
     fn notify_external_off(&self) -> Result<(), String>;
     fn get_full_state(&self) -> KeyboardDaemonSnapshot;

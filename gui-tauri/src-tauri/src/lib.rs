@@ -1,4 +1,5 @@
 mod acercontrol;
+mod backends;
 mod dbus;
 mod desktop_controls;
 mod health;
@@ -15,6 +16,7 @@ use std::process::Command;
 use std::sync::Arc;
 use tauri::State;
 
+use backends::{probe_live_capabilities, BackendCapabilities, OptionalAcerDkmsBackend};
 use dbus::{AcerControlDBus, FanStatus};
 use desktop_controls::{DesktopControlsManager, DesktopControlsState};
 use health::{SystemHealthReport, UpdateCheckResult};
@@ -126,7 +128,7 @@ async fn get_system_information(
 #[tauri::command]
 async fn open_external_url(url: String) -> Result<(), String> {
     let trimmed = url.trim().to_string();
-    const ALLOWED_PREFIX: &str = "https://github.com/Urxfather/UXF-Control-Center";
+    const ALLOWED_PREFIX: &str = "https://github.com/UXF-Control-Center/UXF-Control-Center";
     if !trimmed.starts_with(ALLOWED_PREFIX) {
         return Err("Blocked URL outside approved repository scope".into());
     }
@@ -154,7 +156,19 @@ async fn get_telemetry_snapshot(
 }
 
 #[tauri::command]
+async fn get_backend_capabilities() -> Result<BackendCapabilities, String> {
+    tauri::async_runtime::spawn_blocking(probe_live_capabilities)
+        .await
+        .map_err(|e| format!("Backend capability probe failed: {e}"))
+}
+
+#[tauri::command]
 async fn get_fan_status() -> FanStatus {
+    if !OptionalAcerDkmsBackend::is_acer_io_present() {
+        return FanStatus::disconnected(
+            "Unavailable without Acer DKMS modules (/dev/acer_io absent)",
+        );
+    }
     tauri::async_runtime::spawn_blocking(|| match AcerControlDBus::new() {
         Ok(client) => client.query_fan_status(),
         Err(err) => FanStatus::disconnected(err),
@@ -194,7 +208,7 @@ async fn set_fan_mode(
                 "Cooling fan mode switched to {}",
                 if mode_label == "max" { "Maximum" } else { "Auto" }
             ),
-            "acer-control-daemon",
+            "uxf-control-daemon",
             "info",
         );
         Ok(status)
@@ -280,7 +294,7 @@ async fn set_keyboard_brightness(
                     raw, res.max_brightness
                 )
             },
-            "acer-control-daemon",
+            "uxf-control-daemon",
             "info",
         );
     }
@@ -307,7 +321,7 @@ async fn toggle_keyboard_backlight(
                 res.brightness_target, res.max_brightness
             )
         },
-        "acer-control-daemon",
+        "uxf-control-daemon",
         "info",
     );
     Ok(res)
@@ -353,7 +367,7 @@ async fn set_keyboard_effect(
     sc_mgr.record_activity(
         "kbd",
         format!("Keyboard RGB lighting effect set to {eff_label}"),
-        "acer-control-daemon",
+        "uxf-control-daemon",
         "info",
     );
     Ok(res)
@@ -534,6 +548,7 @@ pub fn run() {
             get_system_information,
             open_external_url,
             get_system_identity,
+            get_backend_capabilities,
             get_telemetry_snapshot,
             get_fan_status,
             set_fan_mode,

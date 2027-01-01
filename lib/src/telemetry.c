@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "../include/ioctl.h"
 #include "../include/telemetry.h"
@@ -94,6 +95,36 @@ int acer_fan_auto(AcerContext *ctx)
 
     if (acer_ioctl_write(ctx, W_CL_FANAUTO, &argument) < 0)
         return -errno;
+
+    return 0;
+}
+
+int acer_flexicharger_read_diag(AcerContext *ctx, AcerFlexiChargerDiag *diag)
+{
+    uint32_t raw_state = 0;
+    uint8_t caps[ACER_DCHU_FLEXICHARGER_CAPS_SIZE] = { 0 };
+
+    if (!ctx || !diag)
+        return -EINVAL;
+
+    memset(diag, 0, sizeof(*diag));
+
+    if (acer_ioctl_read(ctx, R_CL_FLEXICHARGER_STATE, &raw_state) < 0)
+        return -errno;
+
+    if (acer_ioctl_read(ctx, R_CL_FLEXICHARGER_CAPS, caps) < 0)
+        return -errno;
+
+    diag->raw_state = raw_state;
+    diag->state_mode = (uint8_t)(raw_state & 0xFFu);
+    diag->state_start = (uint8_t)((raw_state >> 8) & 0xFFu);
+    diag->state_stop = (uint8_t)((raw_state >> 16) & 0xFFu);
+
+    diag->caps_mode = caps[0];
+    diag->caps_start = caps[1];
+    diag->caps_stop = caps[2];
+    memcpy(diag->start_table, &caps[16], sizeof(diag->start_table));
+    memcpy(diag->stop_table, &caps[32], sizeof(diag->stop_table));
 
     return 0;
 }

@@ -12,7 +12,7 @@ use crate::state::{StateStore, UserState};
 use crate::sysfs::SysfsBackend;
 use crate::upower::{UPowerBridge, UPowerSyncHandle};
 
-const DAEMON_BOOT_MARKER: &str = "/run/acer-control-daemon.initialized";
+const DAEMON_BOOT_MARKER: &str = "/run/uxf-control-daemon.initialized";
 
 struct SystemKeyboardIo {
     sysfs: SysfsBackend,
@@ -160,6 +160,7 @@ impl AlgAl15g53Backend {
 
 impl Drop for AlgAl15g53Backend {
     fn drop(&mut self) {
+        self.controller.shutdown();
         if !self.context.is_null() {
             let _ = unsafe { ffi::acer_fan_auto(self.context) };
             unsafe {
@@ -270,6 +271,14 @@ impl HardwareAnimationBackend for AlgAl15g53Backend {
 
     fn set_color_commit(&self, r: u8, g: u8, b: u8, commit: bool) -> Result<(), String> {
         self.controller.set_color(r, g, b, commit)
+    }
+
+    fn set_color_transient(&self, r: u8, g: u8, b: u8) -> Result<(), String> {
+        self.controller.set_color_transient(r, g, b)
+    }
+
+    fn end_color_transient(&self) -> Result<(), String> {
+        self.controller.end_color_transient()
     }
 
     fn set_sleep_timer(&self, enabled: bool, seconds: u32) -> Result<(), String> {

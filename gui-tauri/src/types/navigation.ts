@@ -25,30 +25,30 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     id: "system",
     label: "System",
-    placeholderHeading: "System Dashboard — Coming in Phase 3",
+    placeholderHeading: "System Dashboard",
     placeholderNote:
-      "Telemetry, cooling, and system status panels will be implemented in the next migration phase.",
+      "Telemetry, power profiles, and desktop controls powered by standard Linux userspace interfaces.",
   },
   {
     id: "keyboard",
     label: "LED Keyboard",
-    placeholderHeading: "LED Keyboard — Coming Soon",
+    placeholderHeading: "LED Keyboard — Kernel Module Required",
     placeholderNote:
-      "RGB backlight zones, lighting modes, and brightness controls are scheduled for a later phase.",
+      "RGB backlight zones, lighting modes, and brightness controls require the optional Acer DKMS kernel module (/dev/acer_io) and are unavailable in Userspace Mode.",
   },
   {
     id: "flexikey",
     label: "Flexikey",
     placeholderHeading: "Flexikey — Coming Soon",
     placeholderNote:
-      "Key mapping and macro configuration support is not yet available in this release.",
+      "Key mapping and macro configuration support is not yet implemented in this release.",
   },
   {
     id: "flexicharger",
     label: "FlexiCharger",
-    placeholderHeading: "FlexiCharger — Coming Soon",
+    placeholderHeading: "FlexiCharger — Kernel Module Required",
     placeholderNote:
-      "Battery charge threshold controls are not yet supported on this platform.",
+      "Battery charge threshold controls require hardware/kernel EC support (/dev/acer_io) not available in standard Linux userspace on this laptop.",
   },
 ];
 

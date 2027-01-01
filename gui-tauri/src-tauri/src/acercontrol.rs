@@ -22,24 +22,48 @@ pub struct AcerControlLib {
 unsafe impl Send for AcerControlLib {}
 unsafe impl Sync for AcerControlLib {}
 
+const LIBACERCONTROL_CANDIDATES: [&[u8]; 5] = [
+    b"/usr/lib64/uxf-control-center/libacercontrol.so.0\0",
+    b"/usr/lib64/uxf-control-center/libacercontrol.so\0",
+    b"libacercontrol.so.0\0",
+    b"/usr/lib64/libacercontrol.so.0\0",
+    b"/usr/local/lib64/libacercontrol.so\0",
+];
+
+fn eval_int_metric(ret: c_int, value: c_int, label: &str) -> Result<i32, String> {
+    if ret < 0 {
+        Err(format!("Failed to read {label} (code {ret})"))
+    } else {
+        Ok(value)
+    }
+}
+
 impl AcerControlLib {
     pub fn load() -> Result<Self, String> {
-        const CANDIDATES: [&[u8]; 3] = [
-            b"libacercontrol.so.0\0",
-            b"/usr/lib64/libacercontrol.so.0\0",
-            b"/usr/local/lib64/libacercontrol.so\0",
-        ];
-
         let mut lib_handle: *mut c_void = std::ptr::null_mut();
-        for soname in CANDIDATES {
+        let mut last_err: Option<String> = None;
+        for soname in LIBACERCONTROL_CANDIDATES {
             lib_handle = unsafe { libc::dlopen(soname.as_ptr() as *const c_char, libc::RTLD_LAZY) };
             if !lib_handle.is_null() {
                 break;
             }
+            let err_ptr = unsafe { libc::dlerror() };
+            if !err_ptr.is_null() {
+                last_err = Some(
+                    unsafe { CStr::from_ptr(err_ptr) }
+                        .to_string_lossy()
+                        .into_owned(),
+                );
+            }
         }
 
         if lib_handle.is_null() {
-            return Err("libacercontrol.so.0 could not be loaded".into());
+            let detail = last_err
+                .map(|e| format!(": {e}"))
+                .unwrap_or_default();
+            let msg = format!("libacercontrol.so.0 could not be loaded{detail}");
+            eprintln!("[uxf-telemetry] {msg}");
+            return Err(msg);
         }
 
         macro_rules! sym {
@@ -152,11 +176,7 @@ impl AcerContextGuard<'_> {
     fn read_metric(&self, f: FnAcerIntMetric, label: &str) -> Result<i32, String> {
         let mut value: c_int = 0;
         let ret = unsafe { f(self.ptr, &mut value) };
-        if ret < 0 {
-            Err(format!("Failed to read {label}"))
-        } else {
-            Ok(value)
-        }
+        eval_int_metric(ret, value, label)
     }
 
     pub fn cpu_fan_rpm(&self) -> Result<i32, String> {
@@ -210,5 +230,54 @@ impl Drop for AcerContextGuard<'_> {
             unsafe { (self.lib.close_fn)(self.ptr) };
             self.ptr = std::ptr::null_mut();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn candidates_prioritize_private_uxf_libdir() {
+        assert_eq!(
+            LIBACERCONTROL_CANDIDATES[0],
+            b"/usr/lib64/uxf-control-center/libacercontrol.so.0\0"
+        );
+        assert_eq!(
+            LIBACERCONTROL_CANDIDATES[1],
+            b"/usr/lib64/uxf-control-center/libacercontrol.so\0"
+        );
+    }
+
+    #[test]
+    fn eval_int_metric_handles_valid_zero_and_error() {
+        assert_eq!(eval_int_metric(0, 3920, "CPU fan RPM"), Ok(3920));
+        assert_eq!(eval_int_metric(0, 0, "GPU fan RPM"), Ok(0));
+        assert!(eval_int_metric(-19, 999, "CPU fan RPM").is_err());
+        assert!(eval_int_metric(-1, 0, "GPU fan RPM").is_err());
+    }
+
+    #[test]
+    fn live_load_and_read_only_fan_rpm_when_available() {
+        let lib = match AcerControlLib::load() {
+            Ok(lib) => lib,
+            Err(err) => {
+                // Skip gracefully when running on a host without libacercontrol installed.
+                eprintln!("Skipping live test: {err}");
+                return;
+            }
+        };
+        let ctx = match lib.open_context() {
+            Ok(ctx) => ctx,
+            Err(err) => {
+                eprintln!("Skipping live /dev/acer_io read test: {err}");
+                return;
+            }
+        };
+        let cpu_rpm = ctx.cpu_fan_rpm().expect("cpu_fan_rpm should succeed");
+        let gpu_rpm = ctx.gpu_fan_rpm().expect("gpu_fan_rpm should succeed");
+        assert!(cpu_rpm >= 0, "cpu_rpm must be non-negative, got {cpu_rpm}");
+        assert!(gpu_rpm >= 0, "gpu_rpm must be non-negative, got {gpu_rpm}");
+        eprintln!("LIVE FAN RPM VERIFIED: cpu={cpu_rpm}, gpu={gpu_rpm}");
     }
 }

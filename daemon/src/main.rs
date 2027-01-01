@@ -22,7 +22,7 @@ use service::AcerService;
 use upower::{watch_upower_signals, UPowerBridge};
 use zbus::connection::Builder;
 
-const DBUS_PATH: &str = "/io/github/stanlysilas/AcerControl";
+const DBUS_PATH: &str = "/io/github/uxf/ControlCenter";
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -67,20 +67,20 @@ async fn main() -> Result<()> {
     let upower_sync = backend.upower_sync();
 
     let connection = Builder::system()?
-        .name("io.github.stanlysilas.AcerControl")?
+        .name("io.github.uxf.ControlCenter")?
         .serve_at(DBUS_PATH, AcerControlDBus::new(service.clone(), upower_sync))?
         .build()
         .await?;
 
     // Sync once UPower finishes initializing at boot without stalling D-Bus registration.
     let backend_boot = backend.clone();
-    tokio::spawn(async move {
+    let boot_task = tokio::spawn(async move {
         backend_boot.sync_boot_upower().await;
     });
 
     // Reactively receive external GNOME/UPower brightness changes (including external OFF).
     let ctrl_upower = Arc::clone(&controller);
-    tokio::spawn(async move {
+    let upower_task = tokio::spawn(async move {
         watch_upower_signals(move |raw| {
             ctrl_upower.on_upower_brightness_changed(raw);
         })
@@ -90,7 +90,7 @@ async fn main() -> Result<()> {
     // Broadcast KeyboardStateChanged signal on System D-Bus whenever daemon state updates.
     let conn_sig = connection.clone();
     let ctrl_sig = Arc::clone(&controller);
-    tokio::spawn(async move {
+    let sig_task = tokio::spawn(async move {
         let mut rx = ctrl_sig.subscribe();
         while rx.changed().await.is_ok() {
             let snap = ctrl_sig.snapshot();
@@ -135,12 +135,25 @@ async fn main() -> Result<()> {
         }
     }
 
-    // Normal daemon shutdown sequence:
-    // 1. Drop controller cleanly on shutdown after saving state; do NOT turn ON OFF lights.
+    // Normal daemon shutdown sequence (explicitly while backend is still alive):
+    // 1. Stop background Tokio tasks holding controller/D-Bus handles and close D-Bus connection.
+    boot_task.abort();
+    upower_task.abort();
+    sig_task.abort();
+    drop(connection);
+
+    // 2. Explicitly stop/join keyboard threads and restore persisted RGB if transient was active.
+    controller.shutdown();
+
+    // 3. Reset fan mode to Auto before dropping service/backend.
     println!("Synchronously resetting fan mode to Auto...");
     if let Err(error) = service.set_fan_auto() {
         eprintln!("Failed to reset fan mode to Auto during shutdown: {error}");
     }
+
+    drop(service);
+    drop(controller);
+    drop(backend);
 
     println!("Acer Control Daemon terminated cleanly.");
     Ok(())

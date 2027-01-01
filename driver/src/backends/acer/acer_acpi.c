@@ -23,6 +23,7 @@
 #include <linux/platform_device.h>
 #include <linux/version.h>
 #include <linux/mutex.h>
+#include <linux/slab.h>
 #include <linux/string.h>
 #include "acer_interfaces.h"
 
@@ -30,6 +31,10 @@
 
 #define ACER_DCHU_PATH "\\_SB.DCHU"
 #define ACER_DCHU_FAN_MODE_FUNCTION 0x79
+#define ACER_DCHU_FLEXICHARGER_CAPS_FUNCTION 0x04
+#define ACER_DCHU_FLEXICHARGER_CAPS_SUBCMD 0x1E
+#define ACER_DCHU_FLEXICHARGER_STATE_FUNCTION 0x77
+#define ACER_DCHU_FLEXICHARGER_CAPS_MIN_LEN 48
 #define ACER_DCHU_BUFFER_SIZE 0x100
 
 static DEFINE_MUTEX(acer_dchu_eval_lock);
@@ -384,20 +389,28 @@ int acer_dchu_set_fan_mode(u32 mode)
 }
 EXPORT_SYMBOL_GPL(acer_dchu_set_fan_mode);
 
-int acer_dchu_read_status(u8 *buffer, size_t buffer_size)
+static int acer_dchu_eval_dsm(u64 function_id, const u8 *in_payload,
+			      size_t in_len, union acpi_object **out_obj_ptr)
 {
 	union acpi_object args[4] = {};
 	union acpi_object package_element = {};
 	struct acpi_object_list input;
 	struct acpi_buffer output = { ACPI_ALLOCATE_BUFFER, NULL };
-	union acpi_object *obj;
 	acpi_handle dchu_handle;
 	acpi_status status;
-	u8 payload[ACER_DCHU_BUFFER_SIZE] = { 0 };
-	size_t copy_size;
+	u8 *payload;
 
-	if (!buffer || buffer_size < 8)
+	if (!out_obj_ptr || in_len > ACER_DCHU_BUFFER_SIZE)
 		return -EINVAL;
+
+	*out_obj_ptr = NULL;
+
+	payload = kzalloc(ACER_DCHU_BUFFER_SIZE, GFP_KERNEL);
+	if (!payload)
+		return -ENOMEM;
+
+	if (in_payload && in_len > 0)
+		memcpy(payload, in_payload, in_len);
 
 	args[0].type = ACPI_TYPE_BUFFER;
 	args[0].buffer.pointer = (u8 *)&acer_dchu_guid;
@@ -407,11 +420,11 @@ int acer_dchu_read_status(u8 *buffer, size_t buffer_size)
 	args[1].integer.value = 1;
 
 	args[2].type = ACPI_TYPE_INTEGER;
-	args[2].integer.value = 0x0c;
+	args[2].integer.value = function_id;
 
 	package_element.type = ACPI_TYPE_BUFFER;
 	package_element.buffer.pointer = payload;
-	package_element.buffer.length = sizeof(payload);
+	package_element.buffer.length = ACER_DCHU_BUFFER_SIZE;
 
 	args[3].type = ACPI_TYPE_PACKAGE;
 	args[3].package.count = 1;
@@ -424,11 +437,14 @@ int acer_dchu_read_status(u8 *buffer, size_t buffer_size)
 	status = acpi_get_handle(NULL, ACER_DCHU_PATH, &dchu_handle);
 	if (ACPI_FAILURE(status)) {
 		mutex_unlock(&acer_dchu_eval_lock);
+		kfree(payload);
 		return -ENODEV;
 	}
 
 	status = acpi_evaluate_object(dchu_handle, "_DSM", &input, &output);
 	mutex_unlock(&acer_dchu_eval_lock);
+	kfree(payload);
+
 	if (ACPI_FAILURE(status)) {
 		if (output.pointer)
 			ACPI_FREE(output.pointer);
@@ -437,19 +453,99 @@ int acer_dchu_read_status(u8 *buffer, size_t buffer_size)
 	if (!output.pointer)
 		return -EIO;
 
-	obj = output.pointer;
+	*out_obj_ptr = output.pointer;
+	return 0;
+}
+
+int acer_dchu_read_status(u8 *buffer, size_t buffer_size)
+{
+	union acpi_object *obj;
+	size_t copy_size;
+	int ret;
+
+	if (!buffer || buffer_size < 8)
+		return -EINVAL;
+
+	ret = acer_dchu_eval_dsm(0x0c, NULL, 0, &obj);
+	if (ret)
+		return ret;
+
 	if (obj->type != ACPI_TYPE_BUFFER || obj->buffer.length < 8) {
-		ACPI_FREE(output.pointer);
+		ACPI_FREE(obj);
 		return -EIO;
 	}
 
 	memset(buffer, 0, buffer_size);
 	copy_size = min_t(size_t, obj->buffer.length, buffer_size);
 	memcpy(buffer, obj->buffer.pointer, copy_size);
-	ACPI_FREE(output.pointer);
+	ACPI_FREE(obj);
 	return 0;
 }
 EXPORT_SYMBOL_GPL(acer_dchu_read_status);
+
+/*
+ * Read-only FlexiCharger state query via \_SB.DCHU._DSM function 0x77.
+ * Per DSDT ASL inspection (GCMD Arg1 == 0x77), this path only reads ACPI NVS
+ * fields (BAEE >> 1, BSCP, BTCP) and executes zero EC writes or BAT0 notifies.
+ */
+int acer_dchu_read_flexicharger_state(u32 *state_out)
+{
+	union acpi_object *obj;
+	int ret;
+
+	if (!state_out)
+		return -EINVAL;
+
+	ret = acer_dchu_eval_dsm(ACER_DCHU_FLEXICHARGER_STATE_FUNCTION,
+				 NULL, 0, &obj);
+	if (ret)
+		return ret;
+
+	if (obj->type != ACPI_TYPE_INTEGER) {
+		ACPI_FREE(obj);
+		return -EIO;
+	}
+
+	*state_out = (u32)obj->integer.value;
+	ACPI_FREE(obj);
+	return 0;
+}
+EXPORT_SYMBOL_GPL(acer_dchu_read_flexicharger_state);
+
+/*
+ * Read-only FlexiCharger capabilities query via \_SB.DCHU._DSM function 0x04
+ * with subcommand byte[0] = 0x1E (CC30 -> PK04 Case 0x1E). Per DSDT ASL
+ * inspection, Case 0x1E only populates BUFF with (BAEE >> 1, BSCP, BTCP) and
+ * static threshold tables (FCSC/FCTC); it never executes EC writes or Case 0x1F.
+ */
+int acer_dchu_read_flexicharger_caps(u8 *buffer, size_t buffer_size)
+{
+	const u8 subcmd = ACER_DCHU_FLEXICHARGER_CAPS_SUBCMD;
+	union acpi_object *obj;
+	size_t copy_size;
+	int ret;
+
+	if (!buffer || buffer_size < ACER_DCHU_FLEXICHARGER_CAPS_MIN_LEN)
+		return -EINVAL;
+
+	ret = acer_dchu_eval_dsm(ACER_DCHU_FLEXICHARGER_CAPS_FUNCTION,
+				 &subcmd, sizeof(subcmd), &obj);
+	if (ret)
+		return ret;
+
+	if (obj->type != ACPI_TYPE_BUFFER ||
+	    obj->buffer.length < ACER_DCHU_FLEXICHARGER_CAPS_MIN_LEN) {
+		ACPI_FREE(obj);
+		return -EIO;
+	}
+
+	memset(buffer, 0, buffer_size);
+	copy_size = min_t(size_t, obj->buffer.length, buffer_size);
+	memcpy(buffer, obj->buffer.pointer, copy_size);
+	ACPI_FREE(obj);
+	return 0;
+}
+EXPORT_SYMBOL_GPL(acer_dchu_read_flexicharger_caps);
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 module_acpi_driver(acer_acpi_driver);

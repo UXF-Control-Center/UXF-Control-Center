@@ -1,4 +1,9 @@
-import type { PowerProfileId, PowerProfileState } from "../types/system";
+import type {
+  BackendCapabilities,
+  FanStatus,
+  PowerProfileId,
+  PowerProfileState,
+} from "../types/system";
 
 export type UiThemeMode = "dark" | "light";
 
@@ -474,5 +479,34 @@ export function evaluateFanIndicator(
     available: true,
     percent,
     highActivity,
+  };
+}
+
+export interface CapabilityBadgeInfo {
+  label: string;
+  tone: "ok" | "warn" | "fail";
+  reason: string | null;
+}
+
+export function describeFanCapabilityStatus(
+  fanStatus: FanStatus,
+  capabilities: BackendCapabilities | null
+): CapabilityBadgeInfo {
+  if (fanStatus.daemonConnected) {
+    return { label: "Daemon Online", tone: "ok", reason: null };
+  }
+  if (capabilities?.userspaceMode) {
+    return {
+      label: "Userspace Mode",
+      tone: "warn",
+      reason:
+        capabilities.fanControl.reason ??
+        "Fan & RGB controls require Acer DKMS modules (/dev/acer_io)",
+    };
+  }
+  return {
+    label: "Daemon Offline",
+    tone: "fail",
+    reason: fanStatus.error ?? "uxf-control-daemon.service unreachable",
   };
 }

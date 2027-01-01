@@ -730,7 +730,7 @@ impl ControlCenter {
                         ui.label(RichText::new("• Auto Mode Default: Fans initialize to Auto when daemon starts.").size(9.5).color(crate::theme::SECONDARY_TEXT));
                         ui.label(RichText::new("• Non-Persistence: Maximum mode is temporary and never restored across reboots.").size(9.5).color(crate::theme::SECONDARY_TEXT));
                         ui.label(RichText::new("• Clean Exit: Daemon restores Auto mode synchronously upon termination.").size(9.5).color(crate::theme::SECONDARY_TEXT));
-                        ui.label(RichText::new("• D-Bus Service: io.github.stanlysilas.AcerControl on system bus.").size(9.5).color(crate::theme::MUTED_TEXT));
+                        ui.label(RichText::new("• D-Bus Service: io.github.uxf.ControlCenter on system bus.").size(9.5).color(crate::theme::MUTED_TEXT));
                     });
                 });
             }
@@ -1494,7 +1494,7 @@ impl ControlCenter {
                         ui_status_pill(ui, "STOPPED", Color32::from_rgb(0xef, 0x44, 0x44));
                     }
                     ui.label(
-                        RichText::new("ACER CONTROL DAEMON (io.github.stanlysilas.AcerControl)")
+                        RichText::new("ACER CONTROL DAEMON (io.github.uxf.ControlCenter)")
                             .small()
                             .strong()
                             .color(crate::theme::PRIMARY_TEXT),
@@ -1506,15 +1506,15 @@ impl ControlCenter {
                     .spacing([12.0, 6.0])
                     .show(ui, |ui| {
                         ui.label(RichText::new("System D-Bus Service").small().color(crate::theme::SECONDARY_TEXT));
-                        ui.label(RichText::new("io.github.stanlysilas.AcerControl").small().monospace().color(crate::theme::PRIMARY_TEXT));
+                        ui.label(RichText::new("io.github.uxf.ControlCenter").small().monospace().color(crate::theme::PRIMARY_TEXT));
                         ui.end_row();
 
                         ui.label(RichText::new("D-Bus Object Path").small().color(crate::theme::SECONDARY_TEXT));
-                        ui.label(RichText::new("/io/github/stanlysilas/AcerControl").small().monospace().color(crate::theme::PRIMARY_TEXT));
+                        ui.label(RichText::new("/io/github/uxf/ControlCenter").small().monospace().color(crate::theme::PRIMARY_TEXT));
                         ui.end_row();
 
                         ui.label(RichText::new("Systemd Service Unit").small().color(crate::theme::SECONDARY_TEXT));
-                        ui.label(RichText::new("acer-control-daemon.service").small().monospace().color(crate::theme::PRIMARY_TEXT));
+                        ui.label(RichText::new("uxf-control-daemon.service").small().monospace().color(crate::theme::PRIMARY_TEXT));
                         ui.end_row();
 
                         ui.label(RichText::new("Connection Status").small().color(crate::theme::SECONDARY_TEXT));

@@ -4,9 +4,9 @@ use std::time::Duration;
 use serde::Serialize;
 use zbus::blocking::{Connection, Proxy};
 
-const SERVICE: &str = "io.github.stanlysilas.AcerControl";
-const PATH: &str = "/io/github/stanlysilas/AcerControl";
-const INTERFACE: &str = "io.github.stanlysilas.AcerControl";
+const SERVICE: &str = "io.github.uxf.ControlCenter";
+const PATH: &str = "/io/github/uxf/ControlCenter";
+const INTERFACE: &str = "io.github.uxf.ControlCenter";
 const DBUS_CALL_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -136,7 +136,7 @@ impl AcerControlDBus {
         match self.proxy()?.call(method, args) {
             Ok(v) => Ok(v),
             Err(first_err) => {
-                // Retry once on a fresh System D-Bus connection in case acer-control-daemon restarted.
+                // Retry once on a fresh System D-Bus connection in case uxf-control-daemon restarted.
                 invalidate_shared_system_connection();
                 if let Ok(fresh_conn) = get_shared_system_connection() {
                     if let Ok(fresh_proxy) = Proxy::new(&fresh_conn, SERVICE, PATH, INTERFACE) {
@@ -286,8 +286,14 @@ mod tests {
     fn daemon_fan_status_query_connects_read_only() {
         let client = AcerControlDBus::new().expect("System D-Bus connection should succeed");
         let status = client.query_fan_status();
-        assert!(status.daemon_connected, "Daemon should be reachable: {:?}", status.error);
-        assert!(status.daemon_version.is_some());
-        assert!(status.mode == "auto" || status.mode == "max");
+        if std::path::Path::new("/dev/acer_io").exists() {
+            assert!(status.daemon_connected, "Daemon should be reachable: {:?}", status.error);
+            assert!(status.daemon_version.is_some());
+            assert!(status.mode == "auto" || status.mode == "max");
+        } else {
+            assert!(!status.daemon_connected, "Daemon should not report connected without /dev/acer_io");
+            assert_eq!(status.mode, "unavailable");
+            assert!(status.error.is_some(), "Expected descriptive error when daemon is unavailable");
+        }
     }
 }

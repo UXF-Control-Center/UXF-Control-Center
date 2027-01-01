@@ -22,11 +22,11 @@ rpmspec --parse "$ROOT_DIR/uxf-control-center.spec" >/dev/null
 echo "  [OK] rpmspec --parse uxf-control-center.spec"
 
 echo "=== 4. Systemd unit & path watcher checks ==="
-grep -q '^ExecCondition=.*acer_keyboard.*acer_acpi.*acer_io.*test -c /dev/acer_io' "$ROOT_DIR/packaging/systemd/acer-control-daemon.service"
-grep -q '^After=.*systemd-modules-load.service' "$ROOT_DIR/packaging/systemd/acer-control-daemon.service"
-grep -q '^StartLimitIntervalSec=' "$ROOT_DIR/packaging/systemd/acer-control-daemon.service"
-grep -q '^PathExists=/dev/acer_io' "$ROOT_DIR/packaging/systemd/acer-control-daemon.path"
-grep -q '^Unit=acer-control-daemon.service' "$ROOT_DIR/packaging/systemd/acer-control-daemon.path"
+grep -q '^ExecCondition=.*acer_keyboard.*acer_acpi.*acer_io.*test -c /dev/acer_io' "$ROOT_DIR/packaging/systemd/uxf-control-daemon.service"
+grep -q '^After=.*systemd-modules-load.service' "$ROOT_DIR/packaging/systemd/uxf-control-daemon.service"
+grep -q '^StartLimitIntervalSec=' "$ROOT_DIR/packaging/systemd/uxf-control-daemon.service"
+grep -q '^PathExists=/dev/acer_io' "$ROOT_DIR/packaging/systemd/uxf-control-daemon.path"
+grep -q '^Unit=uxf-control-daemon.service' "$ROOT_DIR/packaging/systemd/uxf-control-daemon.path"
 echo "  [OK] systemd service & path units verified"
 
 echo "=== 5. Isolated mock-PATH lifecycle tests ==="
@@ -34,18 +34,18 @@ MOCK_ROOT="$TMP_DIR/root"
 MOCK_BIN="$TMP_DIR/bin"
 LOG_FILE="$TMP_DIR/calls.log"
 mkdir -p \
-    "$MOCK_ROOT/var/lib/dkms/acer-keyboard/0.1.4" \
-    "$MOCK_ROOT/var/lib/dkms/acer-keyboard/0.1.1" \
-    "$MOCK_ROOT/usr/src/acer-keyboard-0.1.1" \
+    "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.4" \
+    "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.1" \
+    "$MOCK_ROOT/usr/src/uxf-acer-keyboard-0.1.1" \
     "$MOCK_ROOT/etc/dkms/framework.conf.d" \
     "$MOCK_ROOT/lib/modules/7.3.6-300.fc45.x86_64/build" \
     "$MOCK_ROOT/sys/class/dmi/id" \
     "$MOCK_ROOT/run" \
     "$MOCK_BIN"
 
-ln -s /usr/src/acer-keyboard-0.1.4 "$MOCK_ROOT/var/lib/dkms/acer-keyboard/0.1.4/source"
-ln -s "$MOCK_ROOT/usr/src/acer-keyboard-0.1.1" "$MOCK_ROOT/var/lib/dkms/acer-keyboard/0.1.1/source"
-printf 'PACKAGE_NAME=acer-keyboard\nPACKAGE_VERSION=0.1.1\n' > "$MOCK_ROOT/usr/src/acer-keyboard-0.1.1/dkms.conf"
+ln -s /usr/src/uxf-acer-keyboard-0.1.4 "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.4/source"
+ln -s "$MOCK_ROOT/usr/src/uxf-acer-keyboard-0.1.1" "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.1/source"
+printf 'PACKAGE_NAME=uxf-acer-keyboard\nPACKAGE_VERSION=0.1.1\n' > "$MOCK_ROOT/usr/src/uxf-acer-keyboard-0.1.1/dkms.conf"
 printf '1\n' > "$MOCK_ROOT/var/lib/dkms/mok.key"
 printf '1\n' > "$MOCK_ROOT/var/lib/dkms/mok.pub"
 printf 'Acer\n' > "$MOCK_ROOT/sys/class/dmi/id/sys_vendor"
@@ -64,7 +64,7 @@ cat > "$MOCK_BIN/dkms" <<EOF
 #!/usr/bin/env bash
 echo "dkms \$*" >> "$LOG_FILE"
 if [ "\$1" = "status" ]; then
-    echo "acer-keyboard/0.1.1, 7.3.6-300.fc45.x86_64, x86_64: installed"
+    echo "uxf-acer-keyboard/0.1.1, 7.3.6-300.fc45.x86_64, x86_64: installed"
     exit 0
 fi
 if [ "\$1" = "install" ]; then
@@ -132,18 +132,33 @@ for s in preinstall.sh postinstall.sh posttrans.sh; do
 done
 : > "$TMP_DIR/empty_proc_modules"
 
-# Test A: preinstall cleans broken 0.1.4 and preserves 0.1.1
+# Test U0: Default userspace-only mode skips DKMS, MOK, depmod, and modprobe even when dkms is in PATH
+: > "$LOG_FILE"
 PATH="$MOCK_BIN:$PATH" bash "$TMP_DIR/preinstall.sh" 2
-test ! -d "$MOCK_ROOT/var/lib/dkms/acer-keyboard/0.1.4"
-test -d "$MOCK_ROOT/var/lib/dkms/acer-keyboard/0.1.1"
-echo "  [OK] preinstall removes broken 0.1.4 and preserves 0.1.1"
+test -d "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.4"
+test -d "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.1"
+OUT_USR="$(PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=1 bash "$TMP_DIR/postinstall.sh")"
+echo "$OUT_USR" | grep -q "Userspace mode: skipping DKMS build/install"
+echo "$OUT_USR" | grep -q "DKMS_OK=0, LOADED_OK=0, MOK_PENDING=0"
+PATH="$MOCK_BIN:$PATH" bash "$TMP_DIR/posttrans.sh"
+! grep -qE "^(dkms|mokutil|depmod|modprobe) " "$LOG_FILE"
+grep -q "^systemctl enable uxf-control-daemon.path uxf-control-daemon.service$" "$LOG_FILE"
+rm -f "$MOCK_ROOT/run/uxf-control-center-upgrade.state" "$MOCK_ROOT/run/uxf-control-center-dkms.state"
+echo "  [OK] default userspace-only mode makes zero dkms/mokutil/depmod/modprobe calls"
 
-# Test B1: postinstall aborts before unbuild when DKMS claims installed but module binaries are missing
-if PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=1 bash "$TMP_DIR/postinstall.sh" >/dev/null 2>&1; then
+# Test A: opt-in DKMS preinstall cleans broken 0.1.4 and preserves 0.1.1
+: > "$LOG_FILE"
+UXF_ENABLE_DKMS=1 PATH="$MOCK_BIN:$PATH" bash "$TMP_DIR/preinstall.sh" 2
+test ! -d "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.4"
+test -d "$MOCK_ROOT/var/lib/dkms/uxf-acer-keyboard/0.1.1"
+echo "  [OK] opt-in preinstall removes broken 0.1.4 and preserves 0.1.1"
+
+# Test B1: opt-in postinstall aborts before unbuild when DKMS claims installed but module binaries are missing
+if UXF_ENABLE_DKMS=1 PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=1 bash "$TMP_DIR/postinstall.sh" >/dev/null 2>&1; then
     echo "ERROR: postinstall should have aborted when backup modules were missing" >&2
     exit 1
 fi
-echo "  [OK] postinstall aborts safely before dkms unbuild when backup modules are missing"
+echo "  [OK] opt-in postinstall aborts safely before dkms unbuild when backup modules are missing"
 
 # Populate pre-existing installed modules for upgrade-path tests B2 & C
 mkdir -p "$MOCK_ROOT/lib/modules/7.3.6-300.fc45.x86_64/extra"
@@ -151,17 +166,17 @@ touch "$MOCK_ROOT/lib/modules/7.3.6-300.fc45.x86_64/extra/acer_keyboard.ko.xz" \
       "$MOCK_ROOT/lib/modules/7.3.6-300.fc45.x86_64/extra/acer_acpi.ko.xz" \
       "$MOCK_ROOT/lib/modules/7.3.6-300.fc45.x86_64/extra/acer_io.ko.xz"
 
-# Test B2: postinstall with un-enrolled MOK prints notice, skips modprobe, exits 0
+# Test B2: opt-in postinstall with un-enrolled MOK prints notice, skips modprobe, exits 0
 : > "$LOG_FILE"
-OUT_MOK="$(PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=0 bash "$TMP_DIR/postinstall.sh")"
+OUT_MOK="$(UXF_ENABLE_DKMS=1 PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=0 bash "$TMP_DIR/postinstall.sh")"
 echo "$OUT_MOK" | grep -q "MOK_PENDING=1"
 ! grep -q "^modprobe acer_" "$LOG_FILE"
 test ! -e "$MOCK_ROOT/etc/dkms/framework.conf.d/99-uxf-install.conf"
-echo "  [OK] postinstall handles un-enrolled MOK gracefully without failing or loading modules"
+echo "  [OK] opt-in postinstall handles un-enrolled MOK gracefully without failing or loading modules"
 
-# Test C: postinstall with enrolled MOK uses temporary override, removes it, loads only 3 modules (no acer_wmi)
+# Test C: opt-in postinstall with enrolled MOK uses temporary override, removes it, loads only 3 modules (no acer_wmi)
 : > "$LOG_FILE"
-OUT_OK="$(PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=1 bash "$TMP_DIR/postinstall.sh")"
+OUT_OK="$(UXF_ENABLE_DKMS=1 PATH="$MOCK_BIN:$PATH" MOCK_MOK_ENROLLED=1 bash "$TMP_DIR/postinstall.sh")"
 echo "$OUT_OK" | grep -q "DKMS_OK=1, LOADED_OK=1, MOK_PENDING=0"
 grep -q "^modprobe acer_keyboard$" "$LOG_FILE"
 grep -q "^modprobe acer_acpi$" "$LOG_FILE"
@@ -174,17 +189,17 @@ echo "  [OK] postinstall suppresses modalias probing, cleans override, and loads
 # Test D1: posttrans upgrade path (STATE_FILE from Test A) resets failed daemon and restores path + service
 : > "$LOG_FILE"
 PATH="$MOCK_BIN:$PATH" bash "$TMP_DIR/posttrans.sh"
-grep -q "^systemctl reset-failed acer-control-daemon.service$" "$LOG_FILE"
-grep -q "^systemctl enable acer-control-daemon.path acer-control-daemon.service$" "$LOG_FILE"
-grep -q "^systemctl restart acer-control-daemon.service$" "$LOG_FILE"
-echo "  [OK] posttrans upgrade path resets failed state and enables acer-control-daemon.path"
+grep -q "^systemctl reset-failed uxf-control-daemon.service$" "$LOG_FILE"
+grep -q "^systemctl enable uxf-control-daemon.path uxf-control-daemon.service$" "$LOG_FILE"
+grep -q "^systemctl restart uxf-control-daemon.service$" "$LOG_FILE"
+echo "  [OK] posttrans upgrade path resets failed state and enables uxf-control-daemon.path"
 
 # Test D2: posttrans fresh-install path (no STATE_FILE) enables path + service
 : > "$LOG_FILE"
 PATH="$MOCK_BIN:$PATH" bash "$TMP_DIR/posttrans.sh"
-grep -q "^systemctl reset-failed acer-control-daemon.service$" "$LOG_FILE"
-grep -q "^systemctl enable --now acer-control-daemon.path$" "$LOG_FILE"
-grep -q "^systemctl enable --now acer-control-daemon.service$" "$LOG_FILE"
-echo "  [OK] posttrans fresh-install path enables acer-control-daemon.path and service"
+grep -q "^systemctl reset-failed uxf-control-daemon.service$" "$LOG_FILE"
+grep -q "^systemctl enable --now uxf-control-daemon.path$" "$LOG_FILE"
+grep -q "^systemctl enable --now uxf-control-daemon.service$" "$LOG_FILE"
+echo "  [OK] posttrans fresh-install path enables uxf-control-daemon.path and service"
 
 echo "ALL ISOLATED LIFECYCLE TESTS PASSED"

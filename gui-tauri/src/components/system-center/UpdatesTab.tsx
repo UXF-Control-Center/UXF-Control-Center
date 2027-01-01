@@ -103,37 +103,37 @@ export function UpdatesTab({
   } =
     checking && !updateResult
       ? {
-          label: "CHECKING",
-          tone: "cyan",
-          border: "border-[var(--uxf-badge-info-border)]",
-          bg: "bg-[var(--uxf-badge-info-bg)]",
-        }
+        label: "CHECKING",
+        tone: "cyan",
+        border: "border-[var(--uxf-badge-info-border)]",
+        bg: "bg-[var(--uxf-badge-info-bg)]",
+      }
       : hasError
         ? {
-            label: "CHECK FAILED",
-            tone: "amber",
-            border: "border-[var(--uxf-badge-warn-border)]",
-            bg: "bg-[var(--uxf-badge-warn-bg)]",
-          }
+          label: "CHECK FAILED",
+          tone: "amber",
+          border: "border-[var(--uxf-badge-warn-border)]",
+          bg: "bg-[var(--uxf-badge-warn-bg)]",
+        }
         : updateAvailable
           ? {
-              label: "UPDATE AVAILABLE",
-              tone: "cyan",
-              border: "border-[var(--uxf-badge-info-border)]",
-              bg: "bg-[var(--uxf-badge-info-bg)]",
-            }
+            label: "UPDATE AVAILABLE",
+            tone: "cyan",
+            border: "border-[var(--uxf-badge-info-border)]",
+            bg: "bg-[var(--uxf-badge-info-bg)]",
+          }
           : {
-              label: "UP TO DATE",
-              tone: "lime",
-              border: "border-[var(--uxf-badge-passed-border)]",
-              bg: "bg-[var(--uxf-badge-passed-bg)]",
-            };
+            label: "UP TO DATE",
+            tone: "lime",
+            border: "border-[var(--uxf-badge-passed-border)]",
+            bg: "bg-[var(--uxf-badge-passed-bg)]",
+          };
 
   const heroTitleVersion =
     updateAvailable && latestDisplay ? latestDisplay : installedDisplay;
   const heroSubtitle = hasError
     ? updateResult?.error ??
-      "Unable to contact GitHub Releases. Showing local package version."
+    "Unable to contact GitHub Releases. Showing local package version."
     : updateAvailable && latestDisplay
       ? `Stable release v${latestDisplay} is published on GitHub Releases for Fedora Linux x86_64.`
       : `UXF-Control-Center v${installedDisplay} matches the latest stable release on GitHub.`;
@@ -141,16 +141,16 @@ export function UpdatesTab({
   const historyList = updateResult?.history?.length
     ? updateResult.history
     : [
-        {
-          version: installedDisplay,
-          name: `UXF-Control-Center v${installedDisplay}`,
-          published_at: null,
-          is_installed: true,
-          notes_summary: "Current installed build",
-          html_url:
-            "https://github.com/Urxfather/UXF-Control-Center/releases",
-        },
-      ];
+      {
+        version: installedDisplay,
+        name: `UXF-Control-Center v${installedDisplay}`,
+        published_at: null,
+        is_installed: true,
+        notes_summary: "Current installed build",
+        html_url:
+          "https://github.com/UXF-Control-Center/UXF-Control-Center/releases",
+      },
+    ];
 
   return (
     <div className="uxf-tab-fade space-y-5">
@@ -220,7 +220,7 @@ export function UpdatesTab({
                   size="md"
                   onClick={() =>
                     handleOpenUrl(
-                      "https://github.com/Urxfather/UXF-Control-Center/releases"
+                      "https://github.com/UXF-Control-Center/UXF-Control-Center/releases"
                     )
                   }
                 >
@@ -327,11 +327,10 @@ export function UpdatesTab({
               >
                 <div className="min-w-0 flex-1">
                   <div
-                    className={`font-mono text-[14px] font-semibold ${
-                      entry.is_installed
+                    className={`font-mono text-[14px] font-semibold ${entry.is_installed
                         ? "text-[var(--uxf-accent-lime)]"
                         : "text-[var(--uxf-text-primary)]"
-                    }`}
+                      }`}
                   >
                     v{entry.version}
                   </div>
@@ -340,11 +339,10 @@ export function UpdatesTab({
                   </div>
                 </div>
                 <span
-                  className={`shrink-0 font-mono text-[12px] xl:text-[12.5px] ${
-                    entry.is_installed
+                  className={`shrink-0 font-mono text-[12px] xl:text-[12.5px] ${entry.is_installed
                       ? "font-medium text-[var(--uxf-accent-lime)]"
                       : "text-[var(--uxf-text-dim)]"
-                  }`}
+                    }`}
                 >
                   {entry.published_at ??
                     (entry.is_installed ? "Installed" : "--")}

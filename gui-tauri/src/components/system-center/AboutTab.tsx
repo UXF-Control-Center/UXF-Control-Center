@@ -16,8 +16,8 @@ interface AboutTabProps {
   systemInfo: SystemInformationReport | null;
 }
 
-const REPO_URL = "https://github.com/Urxfather/UXF-Control-Center";
-const ISSUES_URL = "https://github.com/Urxfather/UXF-Control-Center/issues";
+const REPO_URL = "https://github.com/UXF-Control-Center/UXF-Control-Center";
+const ISSUES_URL = "https://github.com/UXF-Control-Center/UXF-Control-Center/issues";
 
 export function AboutTab({
   appVersion,
@@ -142,7 +142,7 @@ export function AboutTab({
                   className="min-w-0 cursor-pointer truncate text-right font-mono text-[12.5px] text-[var(--uxf-accent-cyan)] transition-colors hover:underline focus:outline-none"
                   title={REPO_URL}
                 >
-                  github.com/Urxfather/UXF-Control-Center
+                  github.com/UXF-Control-Center/UXF-Control-Center
                 </button>
               }
             />
@@ -155,7 +155,7 @@ export function AboutTab({
                   className="min-w-0 cursor-pointer truncate text-right font-mono text-[12.5px] text-[var(--uxf-accent-cyan)] transition-colors hover:underline focus:outline-none"
                   title={ISSUES_URL}
                 >
-                  /Urxfather/UXF-Control-Center/issues
+                  /UXF-Control-Center/UXF-Control-Center/issues
                 </button>
               }
             />

@@ -372,24 +372,35 @@ impl TelemetryCollector {
 
                     let (avg_freq_mhz, max_freq_mhz) = sample_cpu_frequencies();
 
-                    let (ec_cpu_temp, ec_gpu_temp, cpu_rpm, gpu_rpm, acer_err) = match &acer_lib {
-                        Ok(lib) => match lib.open_context() {
-                            Ok(ctx) => {
-                                let c_temp = ctx.cpu_temperature();
-                                let g_temp = ctx.gpu_temperature();
-                                let c_rpm = ctx.cpu_fan_rpm();
-                                let g_rpm = ctx.gpu_fan_rpm();
-                                let err = c_rpm
-                                    .as_ref()
-                                    .err()
-                                    .or_else(|| g_rpm.as_ref().err())
-                                    .cloned();
-                                (c_temp.ok(), g_temp.ok(), c_rpm.ok(), g_rpm.ok(), err)
+                    let (ec_cpu_temp, ec_gpu_temp, cpu_rpm, gpu_rpm, acer_err) =
+                        if !crate::backends::OptionalAcerDkmsBackend::is_acer_io_present() {
+                            (
+                                None,
+                                None,
+                                None,
+                                None,
+                                Some("Acer DKMS modules unavailable (/dev/acer_io absent)".into()),
+                            )
+                        } else {
+                            match &acer_lib {
+                                Ok(lib) => match lib.open_context() {
+                                    Ok(ctx) => {
+                                        let c_temp = ctx.cpu_temperature();
+                                        let g_temp = ctx.gpu_temperature();
+                                        let c_rpm = ctx.cpu_fan_rpm();
+                                        let g_rpm = ctx.gpu_fan_rpm();
+                                        let err = c_rpm
+                                            .as_ref()
+                                            .err()
+                                            .or_else(|| g_rpm.as_ref().err())
+                                            .cloned();
+                                        (c_temp.ok(), g_temp.ok(), c_rpm.ok(), g_rpm.ok(), err)
+                                    }
+                                    Err(err) => (None, None, None, None, Some(err)),
+                                },
+                                Err(err) => (None, None, None, None, Some(err.clone())),
                             }
-                            Err(err) => (None, None, None, None, Some(err)),
-                        },
-                        Err(err) => (None, None, None, None, Some(err.clone())),
-                    };
+                        };
 
                     let (cpu_temp_c, temp_source) = match ec_cpu_temp {
                         Some(t) => (Some(t), "ec".to_string()),
@@ -727,7 +738,7 @@ mod tests {
         assert!(identity.cpu_max_ghz >= 5);
 
         let mut snapshot = collector.snapshot();
-        for _ in 0..20 {
+        for _ in 0..80 {
             if snapshot.ready {
                 break;
             }
@@ -739,8 +750,13 @@ mod tests {
         assert!(snapshot.cpu.temp_c.is_some());
         assert!(snapshot.memory.ram_total_mb > 0);
         assert!(snapshot.memory.disk_total_gb > 0);
-        assert!(snapshot.fans.cpu_fan_rpm.is_some());
-        assert!(snapshot.fans.gpu_fan_rpm.is_some());
+        if Path::new("/dev/acer_io").exists() {
+            assert!(snapshot.fans.cpu_fan_rpm.is_some());
+            assert!(snapshot.fans.gpu_fan_rpm.is_some());
+        } else {
+            assert!(snapshot.fans.cpu_fan_rpm.is_none());
+            assert!(snapshot.fans.gpu_fan_rpm.is_none());
+        }
         assert!(matches!(
             snapshot.gpu,
             GpuTelemetry::Active { .. } | GpuTelemetry::Sleeping

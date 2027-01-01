@@ -159,12 +159,12 @@ impl AboutInfo {
         // 1. Control Daemon
         diagnostics.push(DiagnosticCheck {
             name: "Control Daemon (D-Bus)".into(),
-            description: "System D-Bus communication with io.github.stanlysilas.AcerControl".into(),
+            description: "System D-Bus communication with io.github.uxf.ControlCenter".into(),
             status: if daemon.is_some() { DiagnosticStatus::Passed } else { DiagnosticStatus::Failed },
             detail: if let Some(v) = &daemon {
                 format!("Daemon active (v{v}) on system bus")
             } else {
-                "Daemon unreachable; run 'systemctl status acer-control-daemon'".into()
+                "Daemon unreachable; run 'systemctl status uxf-control-daemon'".into()
             },
         });
 

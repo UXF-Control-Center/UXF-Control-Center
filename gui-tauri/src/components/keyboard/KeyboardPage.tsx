@@ -421,7 +421,7 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
               title={
                 !rainbowSupported
                   ? (keyboard?.rainbowReason ??
-                    "Rainbow requires StartRainbow/GetRainbowSelected on root acer-control-daemon")
+                    "Rainbow requires StartRainbow/GetRainbowSelected on root uxf-control-daemon")
                   : undefined
               }
               className="px-4 py-1.5 text-[12.5px] xl:text-[13px]"
@@ -431,21 +431,31 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
           </div>
         </div>
 
-        {/* Inline error notice if daemon unavailable */}
-        {keyboardError && (
-          <Panel
-            brackets={false}
-            tone={daemonConnected ? "amber" : "red"}
-            className={`uxf-expand-enter flex items-center gap-3 px-4 py-2 font-mono text-[12px] ${
-              daemonConnected
-                ? "bg-[var(--uxf-badge-warn-bg)] text-[var(--uxf-accent-amber)]"
-                : "bg-[var(--uxf-badge-fail-bg)] text-[var(--uxf-accent-red)]"
-            }`}
-          >
-            {!daemonConnected && <StatusDot tone="red" label="DAEMON OFFLINE" />}
-            <span className="truncate">{keyboardError}</span>
-          </Panel>
-        )}
+        {/* Inline notice if daemon or Acer DKMS unavailable */}
+        {keyboardError && (() => {
+          const isDkmsMissing =
+            !daemonConnected && keyboardError.toLowerCase().includes("dkms");
+          const useAmber = daemonConnected || isDkmsMissing;
+          return (
+            <Panel
+              brackets={false}
+              tone={useAmber ? "amber" : "red"}
+              className={`uxf-expand-enter flex items-center gap-3 px-4 py-2 font-mono text-[12px] ${
+                useAmber
+                  ? "bg-[var(--uxf-badge-warn-bg)] text-[var(--uxf-accent-amber)]"
+                  : "bg-[var(--uxf-badge-fail-bg)] text-[var(--uxf-accent-red)]"
+              }`}
+            >
+              {!daemonConnected && (
+                <StatusDot
+                  tone={isDkmsMissing ? "amber" : "red"}
+                  label={isDkmsMissing ? "DKMS UNAVAILABLE" : "DAEMON OFFLINE"}
+                />
+              )}
+              <span className="truncate">{keyboardError}</span>
+            </Panel>
+          );
+        })()}
 
         {/* Middle 3-Column Control Row: Sleep Timer | Color Backlight Wheel | Brightness */}
         <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[minmax(270px,1fr)_auto_minmax(270px,1fr)] xl:gap-10">

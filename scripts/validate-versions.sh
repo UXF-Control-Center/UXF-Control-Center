@@ -9,8 +9,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "--> Checking version synchronization across UXF-Control-Center..."
 
-EXPECTED_BASE_VERSION="3.0.1"
-EXPECTED_RELEASE="1"
+EXPECTED_BASE_VERSION="3.0.2"
+EXPECTED_RELEASE="8"
 EXPECTED_FULL_VERSION="${EXPECTED_BASE_VERSION}-${EXPECTED_RELEASE}"
 
 ERRORS=0

@@ -1,8 +1,8 @@
 use zbus::blocking::{Connection, Proxy};
 
-const SERVICE: &str = "io.github.stanlysilas.AcerControl";
-const PATH: &str = "/io/github/stanlysilas/AcerControl";
-const INTERFACE: &str = "io.github.stanlysilas.AcerControl";
+const SERVICE: &str = "io.github.uxf.ControlCenter";
+const PATH: &str = "/io/github/uxf/ControlCenter";
+const INTERFACE: &str = "io.github.uxf.ControlCenter";
 
 pub struct AcerControlDBus {
     connection: Connection,

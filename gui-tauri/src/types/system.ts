@@ -167,3 +167,28 @@ export interface KeyboardState {
   zonesLabel: string;
   error: string | null;
 }
+
+export type CapabilitySupport = "full" | "partial" | "unavailable";
+
+export interface FeatureCapability {
+  support: CapabilitySupport;
+  available: boolean;
+  backend: string;
+  reason: string | null;
+}
+
+export interface BackendCapabilities {
+  userspaceMode: boolean;
+  acerDkmsAvailable: boolean;
+  nvidiaAvailable: boolean;
+  performanceModes: FeatureCapability;
+  displayBrightness: FeatureCapability;
+  desktopControls: FeatureCapability;
+  batteryTelemetry: FeatureCapability;
+  thermalTelemetry: FeatureCapability;
+  nvidiaTelemetry: FeatureCapability;
+  preferences: FeatureCapability;
+  keyboardBacklight: FeatureCapability;
+  fanControl: FeatureCapability;
+  flexicharger: FeatureCapability;
+}

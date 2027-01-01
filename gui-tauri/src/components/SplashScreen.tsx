@@ -35,7 +35,7 @@ const INITIAL_ROWS: BootCheckRow[] = [
   { id: "acpi", label: "acer_acpi ........ module", status: "pending" },
   {
     id: "dbus",
-    label: "D-Bus daemon .... io.github.stanlysilas.AcerControl",
+    label: "D-Bus daemon .... io.github.uxf.ControlCenter",
     status: "pending",
   },
   { id: "mok", label: "Secure Boot ..... MOK key", status: "pending" },

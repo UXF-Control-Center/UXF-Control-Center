@@ -17,8 +17,8 @@ use crate::dbus::{AcerControlDBus, DaemonKeyboardFullState};
 pub const KEYBOARD_STATE_EVENT: &str = "keyboard-state-changed";
 
 const DEFAULT_SLEEP_PRESET_SECS: u32 = 5;
-const DAEMON_SERVICE: &str = "io.github.stanlysilas.AcerControl";
-const DAEMON_PATH: &str = "/io/github/stanlysilas/AcerControl";
+const DAEMON_SERVICE: &str = "io.github.uxf.ControlCenter";
+const DAEMON_PATH: &str = "/io/github/uxf/ControlCenter";
 const UPOWER_DEST: &str = "org.freedesktop.UPower";
 const UPOWER_KBD_PATH: &str = "/org/freedesktop/UPower/KbdBacklight";
 const UPOWER_KBD_IFACE: &str = "org.freedesktop.UPower.KbdBacklight";
@@ -262,6 +262,19 @@ fn query_hardware_snapshot(cached_introspect: &Mutex<Option<(String, String)>>) 
         "Pre-boot lighting override is not exposed by Acer Aspire 7 A715-79G firmware, acer_keyboard driver, or daemon".into(),
     );
 
+    if !crate::backends::OptionalAcerDkmsBackend::is_kbd_sysfs_present()
+        || !crate::backends::OptionalAcerDkmsBackend::is_acer_io_present()
+    {
+        return KeyboardState {
+            max_brightness,
+            boot_effect_reason: boot_reason,
+            error: Some(
+                "Unavailable without Acer DKMS modules (acer_keyboard, acer_acpi)".into(),
+            ),
+            ..KeyboardState::default()
+        };
+    }
+
     let client = match AcerControlDBus::new() {
         Ok(c) => c,
         Err(err) => {
@@ -315,7 +328,7 @@ fn query_hardware_snapshot(cached_introspect: &Mutex<Option<(String, String)>>) 
         None
     } else {
         Some(format!(
-            "Rainbow requires StartRainbow/GetRainbowSelected on root acer-control-daemon (absent in installed v{})",
+            "Rainbow requires StartRainbow/GetRainbowSelected on root uxf-control-daemon (absent in installed v{})",
             daemon_version.as_deref().unwrap_or("unknown")
         ))
     };
@@ -859,14 +872,26 @@ mod tests {
     fn read_only_keyboard_daemon_probe_succeeds() {
         let mgr = KeyboardManager::new();
         let st = mgr.refresh_state();
-        assert!(st.daemon_connected, "Acer daemon should be reachable: {:?}", st.error);
-        assert!(st.available, "Keyboard RGB control should be available");
-        assert_eq!(st.max_brightness, 255);
-        assert!(st.brightness_raw <= st.max_brightness);
-        assert!(st.effect == "static" || st.effect == "breathing" || st.effect == "rainbow");
-        assert!(st.breathing_supported);
-        assert!(st.rainbow_supported);
-        assert!(!st.boot_effect_supported, "Pre-boot effect override is unsupported by firmware");
+        if std::path::Path::new("/dev/acer_io").exists() {
+            assert!(st.daemon_connected, "Acer daemon should be reachable: {:?}", st.error);
+            assert!(st.available, "Keyboard RGB control should be available");
+            assert_eq!(st.max_brightness, 255);
+            assert!(st.brightness_raw <= st.max_brightness);
+            assert!(st.effect == "static" || st.effect == "breathing" || st.effect == "rainbow");
+            assert!(st.breathing_supported);
+            assert!(st.rainbow_supported);
+            assert!(!st.boot_effect_supported, "Pre-boot effect override is unsupported by firmware");
+        } else {
+            assert!(!st.daemon_connected, "Daemon should be disconnected in Userspace Mode without /dev/acer_io");
+            assert!(!st.available, "Keyboard RGB control should be unavailable without Acer DKMS");
+            assert!(
+                st.error
+                    .as_deref()
+                    .is_some_and(|e| e.to_lowercase().contains("dkms") || e.to_lowercase().contains("unavailable")),
+                "Expected clear unavailable/DKMS error in Userspace Mode, got: {:?}",
+                st.error
+            );
+        }
     }
 
     #[test]

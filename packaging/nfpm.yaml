@@ -2,7 +2,7 @@ name: uxf-control-center
 arch: amd64
 platform: linux
 version: ${VERSION}
-release: "1"
+release: "8"
 section: utils
 priority: optional
 maintainer: Urxfather <170594861+Urxfather@users.noreply.github.com>
@@ -10,41 +10,42 @@ description: Modern Linux control center and DKMS driver for supported Acer gami
 vendor: Urxfather / UXF⚡
 homepage: https://github.com/UXF-Control-Center/UXF-Control-Center
 license: GPL-3.0-or-later
-replaces:
-  - acer-control-center <= 2.0.1-1
-provides:
-  - acer-control-center = ${VERSION}
+# No replaces/provides/conflicts for acer-control-center or acerctl:
+# both packages are fully isolated and can be installed/removed independently.
+# Do NOT declare `provides: acer-control-center`: third-party acerctl RPMs
+# declare unversioned Conflicts/Obsoletes: acer-control-center, which causes
+# installing acerctl to replace/remove uxf-control-center.
 contents:
   - src: target/package-stage/usr/bin/uxf-control-center
     dst: /usr/bin/uxf-control-center
   - src: target/package-stage/usr/bin/uxf-control-center-tauri
     dst: /usr/bin/uxf-control-center-tauri
-  - src: target/package-stage/usr/bin/acer-control-center
-    dst: /usr/bin/acer-control-center
-  - src: target/package-stage/usr/bin/acer-control-daemon
-    dst: /usr/bin/acer-control-daemon
+  - src: target/package-stage/usr/bin/uxf-control-center-fallback
+    dst: /usr/bin/uxf-control-center-fallback
+  - src: target/package-stage/usr/bin/uxf-control-daemon
+    dst: /usr/bin/uxf-control-daemon
   - src: target/package-stage/usr/${LIB_SUBDIR}/libacercontrol.so*
     dst: /usr/${LIB_SUBDIR}/
     expand: true
   - src: target/package-stage/usr/share/acer-control-center/
     dst: /usr/share/acer-control-center
     type: tree
-  - src: target/package-stage/usr/src/acer-keyboard-0.1.1/
-    dst: /usr/src/acer-keyboard-0.1.1
+  - src: target/package-stage/usr/src/uxf-acer-keyboard-0.1.1/
+    dst: /usr/src/uxf-acer-keyboard-0.1.1
     type: tree
-  - src: packaging/systemd/acer-control-daemon.service
-    dst: /usr/lib/systemd/system/acer-control-daemon.service
-  - src: packaging/systemd/acer-control-daemon.path
-    dst: /usr/lib/systemd/system/acer-control-daemon.path
-  - src: packaging/udev/99-acercontrol.rules
-    dst: /etc/udev/rules.d/99-acercontrol.rules
+  - src: packaging/systemd/uxf-control-daemon.service
+    dst: /usr/lib/systemd/system/uxf-control-daemon.service
+  - src: packaging/systemd/uxf-control-daemon.path
+    dst: /usr/lib/systemd/system/uxf-control-daemon.path
+  - src: packaging/udev/99-uxf-control.rules
+    dst: /etc/udev/rules.d/99-uxf-control.rules
     type: config|noreplace
   - src: packaging/modules-load/uxf-control-center.conf
     dst: /usr/lib/modules-load.d/uxf-control-center.conf
-  - src: packaging/dbus/io.github.stanlysilas.AcerControl.conf
-    dst: /usr/share/dbus-1/system.d/io.github.stanlysilas.AcerControl.conf
-  - src: packaging/dbus/io.github.stanlysilas.AcerControl.service
-    dst: /usr/share/dbus-1/system-services/io.github.stanlysilas.AcerControl.service
+  - src: packaging/dbus/io.github.uxf.ControlCenter.conf
+    dst: /usr/share/dbus-1/system.d/io.github.uxf.ControlCenter.conf
+  - src: packaging/dbus/io.github.uxf.ControlCenter.service
+    dst: /usr/share/dbus-1/system-services/io.github.uxf.ControlCenter.service
   - src: packaging/desktop/uxf-control-center.desktop
     dst: /usr/share/applications/uxf-control-center.desktop
   - src: gui-tauri/src-tauri/icons/icon.png
@@ -90,12 +91,6 @@ scripts:
 overrides:
   rpm:
     depends:
-      - dkms
-      - kernel-devel-matched
-      - gcc
-      - make
-      - openssl
-      - mokutil
       - systemd
       - shadow-utils
       - libX11.so.6()(64bit)
@@ -107,6 +102,13 @@ overrides:
       - libgtk-3.so.0()(64bit)
       - libsoup-3.0.so.0()(64bit)
       - libdbus-1.so.3()(64bit)
+    recommends:
+      - dkms
+      - kernel-devel-matched
+      - gcc
+      - make
+      - openssl
+      - mokutil
 rpm:
   arch: x86_64
   scripts:

@@ -82,7 +82,7 @@ impl SystemCenterManager {
             "systemctl",
             &[
                 "show",
-                "acer-control-daemon.service",
+                "uxf-control-daemon.service",
                 "-p",
                 "ActiveEnterTimestamp",
                 "--value",
@@ -95,7 +95,7 @@ impl SystemCenterManager {
                     initial_activity.push_back(ActivityLogEntry {
                         id: "systemd-daemon-start".into(),
                         message: "Control daemon service started and registered on D-Bus".into(),
-                        source: "acer-control-daemon".into(),
+                        source: "uxf-control-daemon".into(),
                         tone: "healthy".into(),
                         timestamp_ms: now_ms(),
                         time_label: Some(ts),

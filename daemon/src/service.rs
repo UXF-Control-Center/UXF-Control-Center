@@ -47,6 +47,14 @@ impl AcerService {
         self.animation_backend.set_color_commit(r, g, b, commit)
     }
 
+    pub fn set_keyboard_color_transient(&self, r: u8, g: u8, b: u8) -> Result<(), String> {
+        self.animation_backend.set_color_transient(r, g, b)
+    }
+
+    pub fn end_keyboard_color_transient(&self) -> Result<(), String> {
+        self.animation_backend.end_color_transient()
+    }
+
     pub fn set_fan_max(&self) -> Result<(), String> {
         self.backend.set_fan_max()
     }

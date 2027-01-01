@@ -256,7 +256,7 @@ pub fn check_system_health() -> SystemHealthReport {
         let dkms_handle = s.spawn(|| {
             let out = run_command_with_timeout(
                 "dkms",
-                &["status", "-m", "acer-keyboard"],
+                &["status", "-m", "uxf-acer-keyboard"],
                 Duration::from_secs(3),
             );
             (out, now_ms())
@@ -299,7 +299,7 @@ pub fn check_system_health() -> SystemHealthReport {
                 "systemctl",
                 &[
                     "is-active",
-                    "acer-control-daemon.service",
+                    "uxf-control-daemon.service",
                     "polkit.service",
                     "systemd-udevd.service",
                 ],
@@ -307,7 +307,7 @@ pub fn check_system_health() -> SystemHealthReport {
             );
             let pid_out = run_command_with_timeout(
                 "systemctl",
-                &["show", "acer-control-daemon.service", "-p", "MainPID", "--value"],
+                &["show", "uxf-control-daemon.service", "-p", "MainPID", "--value"],
                 Duration::from_secs(2),
             );
             (is_active_out, pid_out, now_ms())
@@ -502,7 +502,7 @@ pub fn check_system_health() -> SystemHealthReport {
     // 3. DKMS Module Status
     let (dkms_opt, dkms_ts) = dkms_probe;
     let dkms_dir_built =
-        Path::new(&format!("/var/lib/dkms/acer-keyboard/0.1.1/{uname}")).exists();
+        Path::new(&format!("/var/lib/dkms/uxf-acer-keyboard/0.1.1/{uname}")).exists();
     let (dkms_status, dkms_label, dkms_desc, dkms_sum, dkms_det, dkms_repair) = match dkms_opt {
         Some(out) => {
             let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -518,7 +518,7 @@ pub fn check_system_health() -> SystemHealthReport {
                 DkmsState::Installed => (
                     HealthStatus::Passed,
                     "Installed",
-                    format!("acer-keyboard DKMS module built and installed for {uname}."),
+                    format!("uxf-acer-keyboard DKMS module built and installed for {uname}."),
                     "DKMS driver installed for active kernel".into(),
                     detail,
                     None,
@@ -531,7 +531,7 @@ pub fn check_system_health() -> SystemHealthReport {
                         format!("DKMS module built for {uname}, but not installed to /lib/modules."),
                         "DKMS module built but not installed".into(),
                         detail,
-                        Some(format!("sudo dkms install -m acer-keyboard -v 0.1.1 -k {uname}")),
+                        Some(format!("sudo dkms install -m uxf-acer-keyboard -v 0.1.1 -k {uname}")),
                     )
                 }
                 DkmsState::MissingBuild => {
@@ -561,7 +561,7 @@ pub fn check_system_health() -> SystemHealthReport {
                     (
                         HealthStatus::Failed,
                         "Broken",
-                        "DKMS entry for acer-keyboard is broken or missing its source tree.".into(),
+                        "DKMS entry for uxf-acer-keyboard is broken or missing its source tree.".into(),
                         "DKMS state broken / build failure".into(),
                         format!("{detail}\nRequires admin confirmation before repairing DKMS registration or rebuilding."),
                         None,
@@ -572,9 +572,9 @@ pub fn check_system_health() -> SystemHealthReport {
                     (
                         HealthStatus::Failed,
                         "Missing",
-                        "acer-keyboard driver not registered in DKMS.".into(),
+                        "uxf-acer-keyboard driver not registered in DKMS.".into(),
                         "DKMS registration missing".into(),
-                        "Requires admin confirmation: register and install DKMS source under /usr/src/acer-keyboard-0.1.1.".into(),
+                        "Requires admin confirmation: register and install DKMS source under /usr/src/uxf-acer-keyboard-0.1.1.".into(),
                         None,
                     )
                 }
@@ -594,9 +594,9 @@ pub fn check_system_health() -> SystemHealthReport {
         None if dkms_dir_built => (
             HealthStatus::Passed,
             "Installed",
-            format!("acer-keyboard 0.1.1 verified in /var/lib/dkms for {uname}."),
+            format!("uxf-acer-keyboard 0.1.1 verified in /var/lib/dkms for {uname}."),
             "DKMS kernel module present".into(),
-            format!("Verified artifact directory /var/lib/dkms/acer-keyboard/0.1.1/{uname}"),
+            format!("Verified artifact directory /var/lib/dkms/uxf-acer-keyboard/0.1.1/{uname}"),
             None,
         ),
         None => {
@@ -651,7 +651,7 @@ pub fn check_system_health() -> SystemHealthReport {
                 (
                     HealthStatus::Passed,
                     "Connected",
-                    format!("io.github.stanlysilas.AcerControl v{ver} active{pid_text}."),
+                    format!("io.github.uxf.ControlCenter v{ver} active{pid_text}."),
                     format!("Connected (v{ver})"),
                     ipc_note,
                     None,
@@ -665,9 +665,9 @@ pub fn check_system_health() -> SystemHealthReport {
                     (
                         HealthStatus::Warning,
                         "Inaccessible",
-                        "D-Bus permission denied for acer-control-daemon.".into(),
+                        "D-Bus permission denied for uxf-control-daemon.".into(),
                         "Daemon D-Bus access restricted".into(),
-                        format!("D-Bus policy denied access to io.github.stanlysilas.AcerControl: {e}"),
+                        format!("D-Bus policy denied access to io.github.uxf.ControlCenter: {e}"),
                         None,
                         None,
                     )
@@ -676,11 +676,11 @@ pub fn check_system_health() -> SystemHealthReport {
                     (
                         HealthStatus::Failed,
                         "Offline",
-                        "Cannot reach acer-control-daemon on the system D-Bus.".into(),
+                        "Cannot reach uxf-control-daemon on the system D-Bus.".into(),
                         "Daemon unreachable on system bus".into(),
-                        format!("Cannot connect to io.github.stanlysilas.AcerControl: {e}"),
+                        format!("Cannot connect to io.github.uxf.ControlCenter: {e}"),
                         if all_required_installed {
-                            Some("sudo systemctl start acer-control-daemon.service".into())
+                            Some("sudo systemctl start uxf-control-daemon.service".into())
                         } else {
                             None
                         },
@@ -709,7 +709,7 @@ pub fn check_system_health() -> SystemHealthReport {
 
     // 5. System Services
     let svc_names = [
-        "acer-control-daemon.service",
+        "uxf-control-daemon.service",
         "polkit.service",
         "systemd-udevd.service",
     ];
@@ -734,9 +734,9 @@ pub fn check_system_health() -> SystemHealthReport {
                 (
                     HealthStatus::Passed,
                     "Running",
-                    "acer-control-daemon, polkit, and systemd-udevd operational.".into(),
+                    "uxf-control-daemon, polkit, and systemd-udevd operational.".into(),
                     "All core system services active".into(),
-                    "acer-control-daemon: active · polkit: active · systemd-udevd: active".into(),
+                    "uxf-control-daemon: active · polkit: active · systemd-udevd: active".into(),
                     None,
                 )
             } else if !failed_svcs.is_empty() || !inactive_svcs.is_empty() {
@@ -753,8 +753,8 @@ pub fn check_system_health() -> SystemHealthReport {
                     .first()
                     .or_else(|| inactive_svcs.first())
                     .copied()
-                    .unwrap_or("acer-control-daemon.service");
-                let repair = if first_unit == "acer-control-daemon.service" && !all_required_installed {
+                    .unwrap_or("uxf-control-daemon.service");
+                let repair = if first_unit == "uxf-control-daemon.service" && !all_required_installed {
                     None
                 } else {
                     Some(format!("sudo systemctl start {first_unit}"))
@@ -764,8 +764,8 @@ pub fn check_system_health() -> SystemHealthReport {
                     "Degraded",
                     format!("{summary_list}."),
                     format!("Service issue: {summary_list}"),
-                    if first_unit == "acer-control-daemon.service" && !all_required_installed {
-                        "acer-control-daemon.service failed because required Acer kernel modules are not installed for this kernel.".into()
+                    if first_unit == "uxf-control-daemon.service" && !all_required_installed {
+                        "uxf-control-daemon.service failed because required Acer kernel modules are not installed for this kernel.".into()
                     } else {
                         format!("Requires admin confirmation: sudo systemctl start {first_unit}")
                     },
@@ -1035,7 +1035,7 @@ pub fn detect_installed_version() -> String {
     }
 
     option_env!("UXF_PKG_FULL_VERSION")
-        .unwrap_or("3.0.1-1")
+        .unwrap_or("3.0.2-8")
         .to_string()
 }
 

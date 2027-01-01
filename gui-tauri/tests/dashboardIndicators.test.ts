@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  describeFanCapabilityStatus,
   evaluateFanIndicator,
   evaluateMemoryWarning,
   evaluateStorageWarning,
@@ -211,5 +212,36 @@ test("CPU meter theme follows Performance (Golden Amber), Balanced (existing cya
   assert.equal(saverTheme.primary, "#4ade80");
   assert.equal(saverTheme.secondary, "#22c55e");
   assert.match(saverTheme.ambientBackground, /74,\s*222,\s*128/);
+});
+
+test("describeFanCapabilityStatus distinguishes Userspace Mode from Daemon Offline", () => {
+  const disconnectedFan = {
+    mode: "unavailable" as const,
+    daemonConnected: false,
+    daemonVersion: null,
+    error: "Unavailable without Acer DKMS modules (/dev/acer_io absent)",
+  };
+  const userspaceBadge = describeFanCapabilityStatus(disconnectedFan, {
+    userspaceMode: true,
+    acerDkmsAvailable: false,
+    nvidiaAvailable: true,
+    performanceModes: { support: "full", available: true, backend: "UPower", reason: null },
+    displayBrightness: { support: "full", available: true, backend: "Mutter", reason: null },
+    desktopControls: { support: "full", available: true, backend: "GNOME", reason: null },
+    batteryTelemetry: { support: "full", available: true, backend: "sysfs", reason: null },
+    thermalTelemetry: { support: "full", available: true, backend: "hwmon", reason: null },
+    nvidiaTelemetry: { support: "full", available: true, backend: "NVML", reason: null },
+    preferences: { support: "partial", available: true, backend: "GNOME", reason: "No EC switches" },
+    keyboardBacklight: { support: "unavailable", available: false, backend: "DKMS", reason: "No rgb:kbd_backlight" },
+    fanControl: { support: "unavailable", available: false, backend: "DKMS", reason: "No /dev/acer_io" },
+    flexicharger: { support: "unavailable", available: false, backend: "DKMS", reason: "No /dev/acer_io" },
+  });
+  assert.equal(userspaceBadge.label, "Userspace Mode");
+  assert.equal(userspaceBadge.tone, "warn");
+  assert.equal(userspaceBadge.reason, "No /dev/acer_io");
+
+  const offlineBadge = describeFanCapabilityStatus(disconnectedFan, null);
+  assert.equal(offlineBadge.label, "Daemon Offline");
+  assert.equal(offlineBadge.tone, "fail");
 });
 

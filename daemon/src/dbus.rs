@@ -19,7 +19,7 @@ impl AcerControlDBus {
     }
 }
 
-#[interface(name = "io.github.stanlysilas.AcerControl")]
+#[interface(name = "io.github.uxf.ControlCenter")]
 impl AcerControlDBus {
     async fn ping(&self) -> String {
         "pong".into()
@@ -84,6 +84,18 @@ impl AcerControlDBus {
     ) -> zbus::fdo::Result<()> {
         self.service
             .set_keyboard_color_commit(r, g, b, commit)
+            .map_err(zbus::fdo::Error::Failed)
+    }
+
+    async fn set_keyboard_color_transient(&self, r: u8, g: u8, b: u8) -> zbus::fdo::Result<()> {
+        self.service
+            .set_keyboard_color_transient(r, g, b)
+            .map_err(zbus::fdo::Error::Failed)
+    }
+
+    async fn end_keyboard_color_transient(&self) -> zbus::fdo::Result<()> {
+        self.service
+            .end_keyboard_color_transient()
             .map_err(zbus::fdo::Error::Failed)
     }
 
