@@ -1,113 +1,104 @@
-# UXF-Control-Center ⚡
+<p align="center">
+  <img src="gui-tauri/src-tauri/icons/icon.svg" alt="UXF Control Center Icon" width="112" height="112" />
+</p>
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
-[![Platform: Fedora Linux](https://img.shields.io/badge/Platform-Fedora%2045-blue.svg)](https://fedoraproject.org/)
-[![Architecture: x86_64](https://img.shields.io/badge/Arch-x86__64-brightgreen.svg)]()
-[![Release: v3.0.0](https://img.shields.io/badge/Release-v3.0.0-9bf000.svg)](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/tag/v3.0.0)
+<h1 align="center">UXF Control Center</h1>
 
-**UXF-Control-Center** is a Linux control center for supported Acer gaming laptops. It gives you fan control, power modes, live CPU/GPU monitoring, RGB keyboard lighting, and system health checks in one native desktop app. 🎮
+<p align="center">
+  A modern native Linux control center for supported Acer gaming laptops — fan control, power profiles, live CPU/GPU telemetry, RGB keyboard lighting, and system health diagnostics in one fast Tauri + React app.
+</p>
 
----
-
-## What's New in v3.0.0 🚀
-
-### 🎨 New Look & Themes
-A cleaner gaming-style interface with four accent themes (**Cyber Lime**, **Sakura Pink**, **Synthwave**, and **Ice Cyan**), **AMOLED Dark** and **Light** modes, local fonts, and smoother animations. Everything is easy to customize from the new **Settings** modal.
-
-### 🤖 UXF Mascot & Splash Screen
-Meet the **UXF Mascot**, reacting to your laptop's status across the app—happy when all checks pass, winking on updates, and worried when a real hardware or service issue needs attention. Includes a startup check screen (which you can turn off in Settings) and a hidden 7-click dance Easter egg. 😎
-
-### 📊 Better Dashboard & System Center
-A cleaner layout with a collapsible top hardware header, styled tooltips, quick toast notifications, a clearer **Performance Mode** badge, an enlarged **LED Keyboard** view, and cleaner **System Center** diagnostics.
-
-### 🔧 Fixes & Stability
-Fixed a bug where failed GitHub update checks made the mascot look worried even when all `6/6` local health checks were fine. Settings previews now stay independent from global system status.
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
+  <a href="https://fedoraproject.org/"><img src="https://img.shields.io/badge/Platform-Fedora%2045-3c6eb4.svg" alt="Platform: Fedora 45" /></a>
+  <a href="https://github.com/UXF-Control-Center/UXF-Control-Center/releases/tag/v3.0.2-9"><img src="https://img.shields.io/badge/Release-v3.0.2--9-33d17a.svg" alt="Release: v3.0.2-9" /></a>
+  <a href="https://copr.fedorainfracloud.org/coprs/uxf01/uxf-control-center/"><img src="https://img.shields.io/badge/COPR-uxf01%2Fuxf--control--center-2ec27e.svg" alt="Fedora COPR" /></a>
+  <img src="https://img.shields.io/badge/Arch-x86__64-informational.svg" alt="Architecture: x86_64" />
+</p>
 
 ---
 
-## Features
+## Highlights
 
-*(Previews below were recorded on v2.0.2-6 before the v3.0.0 visual update.)*
+- **GNOME / Libadwaita App Icon:** Clean hand-crafted scalable SVG (`Fan + Flash`) with crisp PNGs (`32×32` through `512×512`) and hicolor theme integration.
+- **Full Fan & Thermal Telemetry:** Switch fans between **Auto** and **Max** and monitor live CPU/GPU RPMs, temperatures, clocks, memory, and storage.
+- **Power Profiles Synced with GNOME:** Switch between **Performance**, **Balanced**, and **Power Saving** via `tuned-ppd`.
+- **RGB Keyboard Control:** **Static**, **Breathing**, and **Rainbow** effects, interactive color wheel, backlight brightness (`0%–100%`), and idle sleep timer.
+- **System Center (`Ctrl+I`):** Health diagnostics (`6/6` subsystem checks), GitHub update checker, system info export, and release notes.
+- **Themes & Smooth UI:** **AMOLED Dark** and **Light** modes with four accent themes (**Cyber Lime**, **Sakura Pink**, **Synthwave**, **Ice Cyan**), UXF Mascot status indicator, and lightweight GPU-composited animations tuned for Wayland / WebKitGTK.
+- **Side-by-Side Coexistence:** Uses isolated namespaces (`uxf-control-daemon`, `io.github.uxf.ControlCenter`, `uxf-acer-keyboard` DKMS, private `/usr/lib64/uxf-control-center/`) so it can coexist cleanly with other Acer utilities such as `acerctl`.
 
-### System Dashboard
-- Switch fans between **Auto** and **Max** and watch live CPU/GPU RPMs.
-- Change power modes (**Performance**, **Balanced**, **Power Saving**) synced with GNOME (`tuned-ppd`).
-- Check live CPU/GPU temperatures, clocks, memory, and storage usage, with a collapsible top info bar.
-- Toggle keyboard locks/hardware switches (**Super Lock**, **Super-Fn Swap**, **Camera**, **Touchpad**, **Num/Scroll/Caps Lock**) and adjust **Brightness**, **Blue Light Filter**, and **Volume**.
+---
 
-<img src="docs/media/system-dashboard.gif" alt="UXF-Control-Center System Dashboard Preview" width="100%" />
+## Screenshots & Previews
 
-### Dark Mode, Light Mode & Accent Themes
-- Toggle **AMOLED Dark** (`#000000`) and **Light** (`#FFFFFF`) mode right from the top bar.
-- Pick from **Cyber Lime**, **Sakura Pink**, **Synthwave**, or **Ice Cyan** inside Settings—your choices stay saved after restart.
+*(Recorded on v2.0.2-6 prior to the v3.x visual refresh.)*
 
-<img src="docs/media/dark-light-mode.gif" alt="UXF-Control-Center Dark and Light Mode Switch" width="100%" />
+| System Dashboard | Dark & Light Mode |
+| :---: | :---: |
+| <img src="docs/media/system-dashboard.gif" alt="System Dashboard" width="100%" /> | <img src="docs/media/dark-light-mode.gif" alt="Dark and Light Mode" width="100%" /> |
 
-### LED Keyboard
-- Pick **Static**, **Breathing**, or **Rainbow** lighting modes.
-- Choose any color from the interactive color wheel and watch the keyboard preview update live.
-- Adjust backlight brightness (`0%`–`100%`) and set an idle sleep timer.
+| LED Keyboard | System Center (`Ctrl+I`) |
+| :---: | :---: |
+| <img src="docs/media/led-keyboard.gif" alt="LED Keyboard" width="100%" /> | <img src="docs/media/system-center.gif" alt="System Center" width="100%" /> |
 
-<img src="docs/media/led-keyboard.gif" alt="UXF-Control-Center LED Keyboard Preview" width="100%" />
-
-### System Center (`Ctrl+I`)
-- **Overview & Health:** Quick view of system health checks, ACPI/DKMS/D-Bus status, and activity logs.
-- **Updates:** Checks GitHub Releases against your installed version and shows release notes.
-- **System Info & About:** Full hardware/kernel summary with one-click report copy and version details.
-
-<img src="docs/media/system-center.gif" alt="UXF-Control-Center System Center Preview" width="100%" />
-
-### Planned Features
-- **Flexikey** (custom key remapping) and **FlexiCharger** (battery charge limits) are shown as **Coming Soon** and are not active yet in `v3.0.0`.
-
-<img src="docs/media/flexikey.png" alt="Flexikey Coming Soon" width="49%" /> <img src="docs/media/flexicharger.png" alt="FlexiCharger Coming Soon" width="49%" />
+> **Planned Features:** **Flexikey** and **FlexiCharger** are currently marked **Coming Soon** and are not active yet.
 
 ---
 
 ## Supported Hardware
 
-- **Tested Laptop:** Acer Aspire 7 A715-79G (`AlgAl15g53`, Intel Core 5 210H, NVIDIA RTX 3050 / Intel Arc) on **Fedora 45 (`x86_64`, GNOME Wayland)**.
-- **Other Acer Laptops:** Untested models may probe ACPI/WMI interfaces safely, though fan, keyboard, and EC support is not guaranteed outside verified hardware. Non-Acer systems safely skip unsupported EC writes.
+| Model | Platform | Status |
+| :--- | :--- | :--- |
+| **Acer Aspire 7 A715-79G** | `AlgAl15g53` · Intel Core 5 210H · NVIDIA RTX 3050 · Fedora 45 (`x86_64`, GNOME Wayland) | **Verified** |
+| **Other Acer Laptops** | ACPI / WMI safe probe | Experimental (untested) |
+
+Non-Acer systems safely skip unsupported embedded-controller writes.
 
 ---
 
-## Install on Fedora 45 (`x86_64`)
+## Installation (Fedora 45 `x86_64`)
 
-The RPM package sets up the app, background daemon (`acer-control-daemon`), DKMS kernel modules, udev rules, D-Bus config, and systemd service automatically.
+### Option 1 — Fedora COPR (Recommended)
 
-### 1. Download the RPM
-Download `uxf-control-center-3.0.0-1.x86_64.rpm` from [GitHub Releases](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/tag/v3.0.0) ([direct download](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/download/v3.0.0/uxf-control-center-3.0.0-1.x86_64.rpm)).
+```bash
+sudo dnf copr enable uxf01/uxf-control-center
+sudo dnf install uxf-control-center
+```
 
-**SHA-256:**
+### Option 2 — Direct RPM from GitHub Releases
+
+Download `uxf-control-center-3.0.2-9.x86_64.rpm` from [GitHub Releases](https://github.com/UXF-Control-Center/UXF-Control-Center/releases/tag/v3.0.2-9):
+
+```bash
+sudo dnf upgrade --setopt=install_weak_deps=False ./uxf-control-center-3.0.2-9.x86_64.rpm
+```
+
+**SHA-256 (`v3.0.2-9`):**
 ```text
-c6bb954a185d7ccc8118580d6e2b842039e519d1410a7e9f06f1e3a5d0814332  uxf-control-center-3.0.0-1.x86_64.rpm
-```
-
-### 2. Install or Upgrade
-
-Fresh install:
-```bash
-sudo dnf install ./uxf-control-center-3.0.0-1.x86_64.rpm
-```
-
-Upgrade from an older version (like `v2.0.2-6` or `acer-control-center`):
-```bash
-sudo dnf upgrade ./uxf-control-center-3.0.0-1.x86_64.rpm
+4bc6d0b9f9ea5108541fd38f40dcbf6e32a914ccd07f09ac9370502dd6c21716  uxf-control-center-3.0.2-9.x86_64.rpm
 ```
 
 > [!NOTE]
 > If **UEFI Secure Boot** is enabled on your laptop and this is your first DKMS install, enroll the DKMS MOK key (`sudo mokutil --import /var/lib/dkms/mok.pub`) when prompted so the kernel modules load after reboot.
 
-### 3. Launch
-Open **UXF-Control-Center** from your app menu, or run:
+### Launch
+
+Open **UXF-Control-Center** from your GNOME application menu, or run:
+
 ```bash
 uxf-control-center
 ```
 
-<details>
-<summary>Build from source & troubleshooting</summary>
+---
 
-#### Build Dependencies (Fedora)
+## Build From Source & Troubleshooting
+
+<details>
+<summary>Expand build instructions & diagnostics</summary>
+
+### Build Dependencies (Fedora)
+
 ```bash
 sudo dnf install \
     gcc gcc-c++ make cmake meson ninja-build \
@@ -116,18 +107,24 @@ sudo dnf install \
     webkit2gtk4.1-devel openssl-devel libappindicator-gtk3-devel
 ```
 
-#### Build the RPM
+### Build RPM
+
 ```bash
-git clone --branch v3.0.0 https://github.com/UXF-Control-Center/UXF-Control-Center.git
+git clone https://github.com/UXF-Control-Center/UXF-Control-Center.git
 cd UXF-Control-Center
 LIBDIR=/usr/lib64 packaging/build-package.sh rpm
 ```
-Your RPM will be saved at `dist/uxf-control-center-3.0.0-1.x86_64.rpm`. Fedora 45 COPR packaging files ([uxf-control-center.spec](./uxf-control-center.spec) and [.copr/Makefile](./.copr/Makefile)) are also included in the repo for future COPR builds.
 
-#### Quick Troubleshooting
-- **Daemon status:** `systemctl status acer-control-daemon.service`
-- **Loaded modules:** `lsmod | grep acer`
-- **Rebuild DKMS after a kernel update:** `sudo dnf install kernel-devel-matched && sudo dkms autoinstall`
+The package is written to `dist/uxf-control-center-3.0.2-9.x86_64.rpm`. COPR packaging files are maintained in [uxf-control-center.spec](./uxf-control-center.spec) and [.copr/Makefile](./.copr/Makefile), and version synchronization is verified by [scripts/validate-versions.sh](./scripts/validate-versions.sh).
+
+### Quick Diagnostics
+
+```bash
+systemctl status uxf-control-daemon.service
+dkms status uxf-acer-keyboard
+lsmod | grep acer
+rpm -V uxf-control-center
+```
 
 </details>
 
@@ -135,17 +132,16 @@ Your RPM will be saved at `dist/uxf-control-center-3.0.0-1.x86_64.rpm`. Fedora 4
 
 ## Contributing
 
-Issues, hardware test reports, and pull requests are always welcome:
-- [GitHub Issues](https://github.com/UXF-Control-Center/UXF-Control-Center/issues)
-- [GitHub Pull Requests](https://github.com/UXF-Control-Center/UXF-Control-Center/pulls)
-
-When reporting issues on another Acer model, please attach your DMI info (`/sys/class/dmi/id/product_name` and `board_name`), Fedora/kernel version, and System Health output.
+Bug reports, hardware compatibility logs, and pull requests are welcome:
+- [Report a Bug](https://github.com/UXF-Control-Center/UXF-Control-Center/issues/new?template=bug_report.yml)
+- [Submit Hardware Report](https://github.com/UXF-Control-Center/UXF-Control-Center/issues/new?template=hardware_report.yml)
+- [Pull Requests](https://github.com/UXF-Control-Center/UXF-Control-Center/pulls)
 
 ---
 
-## License & Credits
+## License & Attribution
 
 - **License:** [GNU General Public License v3.0 or later (GPL-3.0-or-later)](./LICENSE)
 - **Maintainer:** Urxfather (`UXF⚡`)
 - **Upstream Attribution:** Derived from `acer-control-center` by Stanly Silas and contributors under GPL-3.0-or-later.
-- **Fonts & Icons:** [Lucide Icons](./gui/resources/icons/LUCIDE-LICENSE), [Chakra Petch](./gui-tauri/src/assets/fonts/CHAKRA-PETCH-LICENSE), [Rajdhani](./gui-tauri/src/assets/fonts/RAJDHANI-LICENSE), and [JetBrains Mono](./gui-tauri/src/assets/fonts/JETBRAINS-MONO-LICENSE).
+- **Bundled Fonts & Icons:** [Lucide Icons](./gui/resources/icons/LUCIDE-LICENSE), [Chakra Petch](./gui-tauri/src/assets/fonts/CHAKRA-PETCH-LICENSE), [Rajdhani](./gui-tauri/src/assets/fonts/RAJDHANI-LICENSE), and [JetBrains Mono](./gui-tauri/src/assets/fonts/JETBRAINS-MONO-LICENSE).

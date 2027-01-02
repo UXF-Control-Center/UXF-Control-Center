@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a bug or UI issue in UXF Control Center
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open UXF Control Center
+        2. Go to '...'
+        3. Click on '...'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: UXF Version
+      placeholder: "e.g. 3.0.2-9"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: OS, Kernel & Laptop Model
+      placeholder: "e.g. Fedora 45, kernel 7.3.11-300.fc45.x86_64, Acer Aspire 7 A715-79G"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Health / Diagnostic Output
+      description: Optional output from System Center -> Health or `systemctl status uxf-control-daemon.service`.
+      render: text

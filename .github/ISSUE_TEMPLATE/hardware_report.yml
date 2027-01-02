@@ -1,0 +1,41 @@
+name: Hardware Compatibility Report
+description: Share test results for an Acer laptop model
+labels: ["hardware"]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Laptop Model
+      placeholder: "e.g. Acer Aspire 7 A715-79G"
+    validations:
+      required: true
+  - type: textarea
+    id: dmi
+    attributes:
+      label: DMI Info
+      description: Run `cat /sys/class/dmi/id/product_name /sys/class/dmi/id/board_name`
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: os_kernel
+    attributes:
+      label: Distro & Kernel
+      placeholder: "e.g. Fedora 45, 7.3.11-300.fc45.x86_64"
+    validations:
+      required: true
+  - type: checkboxes
+    id: features
+    attributes:
+      label: Working Features
+      options:
+        - label: Dashboard & CPU/GPU telemetry
+        - label: Fan RPM monitoring
+        - label: Fan Auto/Max control
+        - label: Power profiles (Performance / Balanced / Power Saving)
+        - label: Keyboard RGB / backlight
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Notes
+      description: Mention Secure Boot status, NVIDIA/Intel GPU driver, or any errors.

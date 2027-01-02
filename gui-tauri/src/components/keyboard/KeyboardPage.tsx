@@ -276,7 +276,7 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
     setSleepTimer,
   } = useKeyboardBackend();
 
-  const sectionRef = useRef<HTMLElement | null>(null);
+  const sectionRef = useRef<HTMLDivElement | null>(null);
   const [timerDraft, setTimerDraft] = useState<{ hr: number; min: number; sec: number }>(() =>
     splitSeconds(keyboard?.sleepTimerSeconds ?? 5)
   );
@@ -365,12 +365,14 @@ export function KeyboardPage({ isActive = true }: { isActive?: boolean }) {
 
   return (
     <section
-      ref={sectionRef}
-      style={initialCssVars}
       aria-labelledby="led-keyboard-heading"
-      className="uxf-theme-surface flex h-full flex-col overflow-y-auto bg-[var(--uxf-bg-app)] px-5 py-4 select-none lg:px-8 lg:py-5 xl:px-10 xl:py-6"
+      className="uxf-theme-surface flex h-full flex-col overflow-y-auto overscroll-contain bg-[var(--uxf-bg-app)] px-5 py-4 select-none lg:px-8 lg:py-5 xl:px-10 xl:py-6"
     >
-      <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col justify-between gap-4 xl:gap-6">
+      <div
+        ref={sectionRef}
+        style={initialCssVars}
+        className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col justify-between gap-4 xl:gap-6"
+      >
         {/* Top Row: Mascot (46px) + Title + Lighting Effect Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">

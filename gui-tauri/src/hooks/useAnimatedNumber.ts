@@ -59,6 +59,7 @@ export function useAnimatedNumber(
     }
 
     const startTime = performance.now();
+    let lastEmitTime = 0;
 
     const tick = (now: number) => {
       if (prefersReducedMotion()) {
@@ -69,6 +70,14 @@ export function useAnimatedNumber(
       }
 
       const progress = Math.min(1, Math.max(0, (now - startTime) / durationMs));
+      // Throttle React state updates to ~30 Hz (33ms) so scrolling stays silky-smooth
+      // while gauges remain visually fluid on 60–144Hz WebKitGTK displays.
+      if (progress < 1 && lastEmitTime !== 0 && now - lastEmitTime < 33) {
+        rafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+      lastEmitTime = now;
+
       const eased = easeOutCubic(progress);
       const next = from + (target - from) * eased;
       currentRef.current = next;
