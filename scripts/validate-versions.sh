@@ -94,6 +94,22 @@ else
     echo "  [OK] uxf-control-center.spec version: ${SPEC_VER}-${SPEC_REL}"
 fi
 
+# 9b. uxf-control-center.spec Source0 & %autosetup match release
+SPEC_SRC0=$(grep -E '^Source0:\s*' "$ROOT_DIR/uxf-control-center.spec" | awk '{print $2}')
+if [ "$SPEC_SRC0" != "%{name}-%{version}-${EXPECTED_RELEASE}.tar.gz" ]; then
+    echo "ERROR: uxf-control-center.spec Source0 is '$SPEC_SRC0', expected '%{name}-%{version}-${EXPECTED_RELEASE}.tar.gz'" >&2
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  [OK] uxf-control-center.spec Source0: $SPEC_SRC0"
+fi
+SPEC_SETUP=$(grep -E '^%autosetup\s+' "$ROOT_DIR/uxf-control-center.spec" | head -n 1)
+if [[ "$SPEC_SETUP" != *"-n UXF-Control-Center-%{version}-${EXPECTED_RELEASE}"* ]]; then
+    echo "ERROR: uxf-control-center.spec %autosetup is '$SPEC_SETUP', expected '-n UXF-Control-Center-%{version}-${EXPECTED_RELEASE}'" >&2
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  [OK] uxf-control-center.spec %autosetup matches release ${EXPECTED_RELEASE}"
+fi
+
 # 10. .copr/Makefile
 COPR_VER=$(grep -E '^PKG_VER\s*:=' "$ROOT_DIR/.copr/Makefile" | awk -F ':=' '{print $2}' | tr -d ' ')
 COPR_REL=$(grep -E '^PKG_REL\s*:=' "$ROOT_DIR/.copr/Makefile" | awk -F ':=' '{print $2}' | tr -d ' ')
