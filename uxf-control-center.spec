@@ -19,7 +19,7 @@
 
 Name:           uxf-control-center
 Version:        3.0.2
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Modern Linux control center and DKMS driver for supported Acer gaming laptops
 
 License:        GPL-3.0-or-later
@@ -199,6 +199,8 @@ install -Dm644 gui-tauri/src-tauri/icons/48x48.png \
     %{buildroot}%{_datadir}/icons/hicolor/48x48/apps/uxf-control-center.png
 install -Dm644 gui-tauri/src-tauri/icons/32x32.png \
     %{buildroot}%{_datadir}/icons/hicolor/32x32/apps/uxf-control-center.png
+install -Dm644 gui-tauri/src-tauri/icons/icon.svg \
+    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/uxf-control-center.svg
 install -Dm644 gui/resources/icons/acer-control-center.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/acer-control-center.svg
 install -Dm644 gui/resources/icons/acer-control-center.png \
@@ -803,10 +805,20 @@ fi
 %{_datadir}/icons/hicolor/64x64/apps/uxf-control-center.png
 %{_datadir}/icons/hicolor/48x48/apps/uxf-control-center.png
 %{_datadir}/icons/hicolor/32x32/apps/uxf-control-center.png
+%{_datadir}/icons/hicolor/scalable/apps/uxf-control-center.svg
 %{_datadir}/icons/hicolor/scalable/apps/acer-control-center.svg
 %{_datadir}/icons/hicolor/128x128/apps/acer-control-center.png
 
 %changelog
+* Sat Jan 02 2027 Urxfather <170594861+Urxfather@users.noreply.github.com> - 3.0.2-9
+- Replace app icon across all desktop/mobile sizes with GNOME/Libadwaita Fan+Flash SVG design
+- Install scalable uxf-control-center.svg in hicolor icon theme
+- Fix WebKitGTK scroll stutter (release enter animation transforms, remove stuck will-change and heavy scanline gradients, remove sticky header transition)
+- Lift dark-mode card elevation contrast for clearer panel separation without scanlines
+- Precompute static CpuTachometer gauge geometry outside render loop
+- Avoid re-polling static get_backend_capabilities every 1000ms telemetry tick
+- Replace transition-all with transition-[background] on CPU hero container
+
 * Fri Jan 01 2027 Urxfather <170594861+Urxfather@users.noreply.github.com> - 3.0.2-8
 - Update System Center Health DKMS diagnostics to query uxf-acer-keyboard instead of legacy acer-keyboard
 

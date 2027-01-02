@@ -1035,7 +1035,7 @@ pub fn detect_installed_version() -> String {
     }
 
     option_env!("UXF_PKG_FULL_VERSION")
-        .unwrap_or("3.0.2-8")
+        .unwrap_or("3.0.2-9")
         .to_string()
 }
 

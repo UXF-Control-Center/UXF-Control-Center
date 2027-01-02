@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal-side" x1="12" y1="0" x2="116" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#77767b"/>
+      <stop offset="0.04" stop-color="#b8b7b4"/>
+      <stop offset="0.08" stop-color="#9a9996"/>
+      <stop offset="0.92" stop-color="#9a9996"/>
+      <stop offset="0.96" stop-color="#b8b7b4"/>
+      <stop offset="1" stop-color="#77767b"/>
+    </linearGradient>
+    <linearGradient id="metal-face" x1="0" y1="14" x2="0" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f6f5f4"/>
+      <stop offset="1" stop-color="#deddda"/>
+    </linearGradient>
+    <linearGradient id="ring-grad" x1="28" y1="24" x2="100" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3584e4"/>
+      <stop offset="0.55" stop-color="#2ec27e"/>
+      <stop offset="1" stop-color="#1c71d8"/>
+    </linearGradient>
+    <linearGradient id="blade-grad" x1="0" y1="-28" x2="18" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9a9996"/>
+      <stop offset="0.5" stop-color="#c0bfbc"/>
+      <stop offset="1" stop-color="#5e5c64"/>
+    </linearGradient>
+    <linearGradient id="bolt-face" x1="32" y1="12" x2="96" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8ff0a4"/>
+      <stop offset="0.45" stop-color="#33d17a"/>
+      <stop offset="1" stop-color="#26a269"/>
+    </linearGradient>
+    <clipPath id="fan-clip">
+      <circle cx="64" cy="61" r="31.5"/>
+    </clipPath>
+  </defs>
+
+  <!-- Subtle grounding shadow -->
+  <rect x="12" y="18" width="104" height="98" rx="16" ry="16" fill="#000000" opacity="0.14"/>
+
+  <!-- Extruded aluminum base -->
+  <rect x="12" y="20" width="104" height="94" rx="16" ry="16" fill="url(#metal-side)"/>
+
+  <!-- Top light aluminum plate -->
+  <rect x="12" y="14" width="104" height="94" rx="16" ry="16" fill="url(#metal-face)"/>
+
+  <!-- Corner Torx screws -->
+  <g fill="#9a9996">
+    <circle cx="23" cy="25" r="2.5"/>
+    <circle cx="105" cy="25" r="2.5"/>
+    <circle cx="23" cy="97" r="2.5"/>
+    <circle cx="105" cy="97" r="2.5"/>
+  </g>
+  <g fill="#5e5c64" opacity="0.65">
+    <circle cx="23" cy="25.5" r="1"/>
+    <circle cx="105" cy="25.5" r="1"/>
+    <circle cx="23" cy="97.5" r="1"/>
+    <circle cx="105" cy="97.5" r="1"/>
+  </g>
+
+  <!-- Outer dark recess ring -->
+  <circle cx="64" cy="61" r="36.5" fill="#241f31"/>
+
+  <!-- Subtle blue-teal performance arc -->
+  <circle cx="64" cy="61" r="39.5" fill="none" stroke="url(#ring-grad)" stroke-width="3"
+          stroke-dasharray="186 70" stroke-linecap="round" transform="rotate(135 64 61)"/>
+
+  <!-- Inner fan cavity shadow -->
+  <circle cx="64" cy="61" r="32" fill="#2e2a38"/>
+  <circle cx="64" cy="62" r="31" fill="#1e1a27"/>
+
+  <!-- Crisp 7-blade swept turbine cooling fan -->
+  <g clip-path="url(#fan-clip)">
+    <g transform="translate(64,61)">
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(0)"/>
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(51.43)"/>
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(102.86)"/>
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(154.29)"/>
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(205.71)"/>
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(257.14)"/>
+      <path d="M 3,-9 L 11,-31 C 16,-31 20,-28 22,-23 L 9,-5 Z" fill="url(#blade-grad)" transform="rotate(308.57)"/>
+    </g>
+  </g>
+
+  <!-- Center hub cap -->
+  <circle cx="64" cy="62.5" r="12" fill="#000000" opacity="0.34"/>
+  <circle cx="64" cy="61" r="12" fill="#f6f5f4"/>
+  <circle cx="64" cy="61" r="9.5" fill="#1c71d8"/>
+  <circle cx="64" cy="61" r="9.2" fill="#3584e4"/>
+
+  <!-- UXF lightning bolt — bold, centered, tips slightly kiss hub edge -->
+  <g transform="translate(64,61) scale(0.24) translate(-63.5,-63)">
+    <path d="M 101 11 L 39 63 L 56 63 L 26 115 L 89 55 L 71 55 Z"
+          fill="#000000" opacity="0.32" transform="translate(0, 5)"/>
+    <path d="M 101 11 L 39 63 L 56 63 L 26 115 L 89 55 L 71 55 Z"
+          fill="#145c39" stroke="#145c39" stroke-width="5" stroke-linejoin="round" transform="translate(0, 2.5)"/>
+    <path d="M 101 11 L 39 63 L 56 63 L 26 115 L 89 55 L 71 55 Z"
+          fill="url(#bolt-face)" stroke="#26a269" stroke-width="3.5" stroke-linejoin="round"/>
+    <polygon points="94,19 47,59 61,59 35,103 66,60 55,60" fill="#ffffff" opacity="0.24"/>
+  </g>
+
+  <!-- Subtle top inner bevel -->
+  <path d="M 28 14.5 H 100 C 108.5 14.5 115.5 21.5 115.5 30 V 31 C 115.5 22.5 108.5 15.5 100 15.5 H 28 C 19.5 15.5 12.5 22.5 12.5 31 V 30 C 12.5 21.5 19.5 14.5 28 14.5 Z" fill="#ffffff" opacity="0.8"/>
+</svg>

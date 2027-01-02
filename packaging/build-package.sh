@@ -56,7 +56,7 @@ cargo build --release --manifest-path "$ROOT_DIR/gui/Cargo.toml"
 echo "=== Building UXF-Control-Center Tauri GUI (Vite + Cargo release) ==="
 cd "$ROOT_DIR/gui-tauri"
 npm run build
-UXF_PKG_FULL_VERSION="${VERSION:-3.0.2}-8" cargo build --release --manifest-path "$ROOT_DIR/gui-tauri/src-tauri/Cargo.toml"
+UXF_PKG_FULL_VERSION="${VERSION:-3.0.2}-9" cargo build --release --manifest-path "$ROOT_DIR/gui-tauri/src-tauri/Cargo.toml"
 cd "$ROOT_DIR"
 
 echo "=== Staging binaries and files ==="

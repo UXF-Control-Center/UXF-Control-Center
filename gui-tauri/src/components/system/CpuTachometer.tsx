@@ -41,6 +41,24 @@ const DIAL_START_DEG = -135;
 const DIAL_TOP_DEG = 0;
 const DIAL_END_DEG = 135;
 
+// Precomputed static gauge geometry so rAF ticks don't reallocate arrays every frame
+const DOT_RINGS = [118, 128, 138, 148] as const;
+const DOT_ANGLES: number[] = (() => {
+  const arr: number[] = [];
+  for (let deg = DIAL_START_DEG; deg <= DIAL_END_DEG; deg += 4.5) {
+    arr.push(deg);
+  }
+  return arr;
+})();
+const MINOR_TICKS: number[] = (() => {
+  const arr: number[] = [];
+  for (let i = 0; i <= 72; i += 1) {
+    arr.push(DIAL_START_DEG + (i / 72) * (DIAL_END_DEG - DIAL_START_DEG));
+  }
+  return arr;
+})();
+const SCALE_LABELS = [1, 2, 3, 4, 5] as const;
+
 export function CpuTachometer({
   clockMhz,
   maxGhz = 5,
@@ -70,20 +88,11 @@ export function CpuTachometer({
   const needleDeg =
     DIAL_START_DEG + (ghz / maxGhz) * (DIAL_TOP_DEG - DIAL_START_DEG);
 
-  // Outer dotted burst field (4 concentric rings along the 270 deg span)
-  const dotRings = [118, 128, 138, 148];
-  const dotAngles: number[] = [];
-  for (let deg = DIAL_START_DEG; deg <= DIAL_END_DEG; deg += 4.5) {
-    dotAngles.push(deg);
-  }
-
-  // Fine inner scale ticks (72 steps across -135..+135)
-  const minorTicks: number[] = [];
-  for (let i = 0; i <= 72; i += 1) {
-    minorTicks.push(DIAL_START_DEG + (i / 72) * (DIAL_END_DEG - DIAL_START_DEG));
-  }
-
-  const labels = [1, 2, 3, 4, 5];
+  // Static precomputed geometry referenced directly from module scope
+  const dotRings = DOT_RINGS;
+  const dotAngles = DOT_ANGLES;
+  const minorTicks = MINOR_TICKS;
+  const labels = SCALE_LABELS;
 
   // Bottom utilization mini-arc
   const utilStart = 220;

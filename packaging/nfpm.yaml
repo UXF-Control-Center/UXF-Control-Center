@@ -2,7 +2,7 @@ name: uxf-control-center
 arch: amd64
 platform: linux
 version: ${VERSION}
-release: "8"
+release: "9"
 section: utils
 priority: optional
 maintainer: Urxfather <170594861+Urxfather@users.noreply.github.com>
@@ -60,6 +60,8 @@ contents:
     dst: /usr/share/icons/hicolor/48x48/apps/uxf-control-center.png
   - src: gui-tauri/src-tauri/icons/32x32.png
     dst: /usr/share/icons/hicolor/32x32/apps/uxf-control-center.png
+  - src: gui-tauri/src-tauri/icons/icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/uxf-control-center.svg
   - src: gui/resources/icons/acer-control-center.svg
     dst: /usr/share/icons/hicolor/scalable/apps/acer-control-center.svg
   - src: gui/resources/icons/acer-control-center.png

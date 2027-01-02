@@ -575,7 +575,7 @@ export function SystemDashboard({ isActive = true }: { isActive?: boolean }) {
 
           {/* Centerpiece CPU Hero Speedometer Dial with mode-synchronized ambient glow */}
           <div
-            className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5 transition-all duration-300"
+            className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5 transition-[background] duration-300"
             style={{
               background: meterTheme.ambientBackground,
             }}

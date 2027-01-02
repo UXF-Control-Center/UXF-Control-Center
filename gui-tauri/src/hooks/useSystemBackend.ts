@@ -35,6 +35,7 @@ export function useSystemBackend(isActive = true) {
 
   const inFlightRef = useRef(false);
   const identityResolvedRef = useRef(false);
+  const capsResolvedRef = useRef(false);
   const feedbackTimerRef = useRef<number | null>(null);
   const activeViewRef = useRef(isActive);
   activeViewRef.current = isActive;
@@ -62,12 +63,15 @@ export function useSystemBackend(isActive = true) {
         !identityResolvedRef.current
           ? invoke<SystemIdentity>("get_system_identity").catch(() => null)
           : Promise.resolve(null),
-        invoke<BackendCapabilities>("get_backend_capabilities").catch(() => null),
+        !capsResolvedRef.current
+          ? invoke<BackendCapabilities>("get_backend_capabilities").catch(() => null)
+          : Promise.resolve(null),
       ]);
       setTelemetry(snapshot);
       setFanStatus(fan);
       if (refreshedCaps) {
         setCapabilities(refreshedCaps);
+        capsResolvedRef.current = true;
       }
       setPolledOnce(true);
       if (refreshedIdentity) {

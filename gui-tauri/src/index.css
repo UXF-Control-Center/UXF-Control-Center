@@ -108,8 +108,8 @@
   --uxf-bg-sidebar: #000000;
   --uxf-bg-sidebar-active: #0b110c;
   --uxf-bg-sidebar-pill: #0b110c;
-  --uxf-bg-card: #050706;
-  --uxf-bg-card-inner: #070a08;
+  --uxf-bg-card: #0a0e0c;
+  --uxf-bg-card-inner: #0f1411;
   --uxf-bg-elevated: #0b100d;
   --uxf-bg-subtle: #0d120f;
   --uxf-bg-hover: #111813;
@@ -118,16 +118,8 @@
   --uxf-bg-tooltip: #0b110c;
   --uxf-bg-modal-overlay: rgba(0, 0, 0, 0.84);
   --uxf-bg-code: #030504;
-  --uxf-box-lines: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.035) 0 1px,
-    transparent 1px 3px
-  );
-  --uxf-box-lines-dark: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.035) 0 1px,
-    transparent 1px 3px
-  );
+  --uxf-box-lines: none;
+  --uxf-box-lines-dark: none;
 
   --uxf-border: #242d28;
   --uxf-border-card: #242d28;
@@ -279,11 +271,7 @@
   --uxf-bg-tooltip: #ffffff;
   --uxf-bg-modal-overlay: rgba(0, 0, 0, 0.45);
   --uxf-bg-code: #f5f8f6;
-  --uxf-box-lines: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.04) 0 1px,
-    transparent 1px 3px
-  );
+  --uxf-box-lines: none;
 
   --uxf-border: #ced7d1;
   --uxf-border-card: #c5d0c9;
@@ -576,13 +564,11 @@
 }
 
 .uxf-page-enter {
-  animation: uxf-page-enter var(--uxf-dur-page) var(--uxf-ease-out) both;
-  will-change: opacity, transform;
+  animation: uxf-page-enter var(--uxf-dur-page) var(--uxf-ease-out) backwards;
 }
 
 .uxf-tab-fade {
-  animation: uxf-tab-enter var(--uxf-dur-panel) var(--uxf-ease-out) both;
-  will-change: opacity, transform;
+  animation: uxf-tab-enter var(--uxf-dur-panel) var(--uxf-ease-out) backwards;
 }
 
 .uxf-nav-bar-enter {
@@ -599,7 +585,7 @@
 }
 
 .uxf-modal-enter {
-  animation: uxf-modal-enter var(--uxf-dur-page) var(--uxf-ease-out) both;
+  animation: uxf-modal-enter var(--uxf-dur-page) var(--uxf-ease-out) backwards;
 }
 
 .font-devanagari {

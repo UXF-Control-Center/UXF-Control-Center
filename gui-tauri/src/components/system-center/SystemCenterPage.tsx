@@ -58,7 +58,7 @@ export function SystemCenterPage({
       className="uxf-theme-surface flex min-h-full w-full min-w-0 flex-col bg-[var(--uxf-bg-app)]"
     >
       {/* Persistent System Center Header Bar */}
-      <div className="uxf-theme-surface sticky top-0 z-20 border-b border-[var(--uxf-border-divider)] bg-[var(--uxf-bg-app)] px-5 py-4 lg:px-8 xl:px-10">
+      <div className="sticky top-0 z-20 border-b border-[var(--uxf-border-divider)] bg-[var(--uxf-bg-app)] px-5 py-4 lg:px-8 xl:px-10">
         <div className="mx-auto flex w-full max-w-[1640px] flex-wrap items-center justify-between gap-3">
           {/* Left: Return to Dashboard + Title */}
           <div className="flex shrink-0 items-center gap-4">
